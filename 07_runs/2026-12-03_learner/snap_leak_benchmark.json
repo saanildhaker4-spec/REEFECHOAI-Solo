@@ -1,0 +1,14 @@
+{
+ "real_events": {
+  "n": 412,
+  "excess_pp": -14.7,
+  "flagged": false
+ },
+ "fake_events_on_loud_snaps": {
+  "n": 412,
+  "excess_pp": 60.3,
+  "flagged": true
+ },
+ "v1_on_real_events": "false alarm (23.8% over 6 dB, limit 5%)",
+ "passed": true
+}

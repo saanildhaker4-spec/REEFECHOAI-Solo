@@ -45,7 +45,27 @@ This repository is a working prototype of the software engine. It was run on 18 
 05_app/
   leviathan_console.html  the web app; open it in any browser
   src/                    engine.js (JavaScript port of the pipeline), page source, model, samples, build + check scripts
+06_agents/           the multi-agent system: one script per agent, plus
+  registry.json           which version of each rule is live, and which are on trial
+  lessons.md              what past runs taught the system, and what now enforces each lesson
+  experiments.json        improvements waiting on data or people
+  tests/                  regression tests, so a past mistake fails a test before it can reach a result
+07_runs/             one folder per run, each with its ledger.jsonl (every hand-off, decision and file checksum)
 rename_log.csv       original file names → neutral names (rec_01 … rec_18)
+```
+
+## Multi-agent runs
+
+`06_agents/` runs the pipeline as a chain of agents. They run in this order: Intake, Integrity Auditor, Signal Analyst, Verifier gate 1, Ecologist, Blueprint Composer, Verifier gate 2, Field Ops and Monitor, Reporter with Verifier gate 3, and finally the Learner.
+
+- **Ledger:** each agent receives a ticket and writes a reply to the run's ledger. Inputs carry sha256 checksums, so a changed or half-written file is caught before use.
+- **Failures:** a gate failure sends the work back to the agent that produced it, with the reason.
+- **Learner:** it can only improve a rule through a challenger. The challenger must win on a frozen benchmark, pass every regression test, and then run in shadow for two runs before it is promoted.
+
+The first run is `07_runs/2026-12-03_full-run` (status *partial*: analysis done, deployment waiting on speakers and permit limits). The Learner's review of it is in `07_runs/2026-12-03_learner/learner_report.md`. To run the regression tests:
+
+```bash
+python 06_agents/tests/test_regressions.py
 ```
 
 ## Run the pipeline
@@ -81,5 +101,6 @@ The JavaScript engine matches the Python pipeline to within 1e-4 on every featur
 - Levels are uncalibrated dBFS, so loudness differences between recordings may partly reflect recorder gain settings.
 - The health index is a relative biophony score, not a validated measure of reef condition.
 - Soundscape types come from unsupervised clustering of sound features, not from a CNN on spectrograms.
-- Fish calls are detector candidates and have not been verified by listening.
+- Fish calls are detector candidates and have not been verified by listening. A check by eye of 20 of them found 14 that look like calls, 3 unclear and 3 likely false.
+- Recordings from the early sessions (before about 10:45) score higher than later ones: median health −0.03 against −0.56. Without a record of which recorder was where and when, time of day cannot be separated from place, so differences between recordings are not differences between reefs.
 - This prototype does not test whether playback attracts larvae. That idea rests on published field experiments, for example Gordon et al. (2019), *Nature Communications*.

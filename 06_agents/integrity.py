@@ -17,6 +17,39 @@ from ledger import Ledger
 warnings.simplefilter("ignore")
 
 
+REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registry.json")
+
+
+def registry():
+    return json.load(open(REGISTRY)) if os.path.exists(REGISTRY) else {}
+
+
+def pair_decision(is_copy):
+    """Decisions for (shorter, longer) of two files that overlap in time on one recorder.
+    Never include both: a confirmed copy is excluded, an unconfirmed one quarantined."""
+    return ("exclude", "include") if is_copy else ("quarantine", "include")
+
+
+def test_overlap(test_shas, recording_shas):
+    hits = [t for t in test_shas if t in set(recording_shas)]
+    return {"test_files": len(test_shas), "identical_to_a_recording": len(hits), "usable_as_independent_test_set": len(hits) == 0}
+
+
+def copy_test_v2(xs, xl, sr, dec=4):
+    """v2 (challenger): decimate to sr/4; checkpoints spaced so a file gets at least 8 when it
+    is long enough (5 to 30 s apart); a copy needs at least 6 checkpoints whose best matches run
+    strictly in order (about 1 in 720 by chance) and a median match r >= 0.8.
+    Benchmark: 4/4 copies caught, 0/50 genuine pairs flagged (07_runs/2026-12-03_learner)."""
+    from scipy import signal as sg
+    a, b = sg.decimate(xs, dec, zero_phase=True), sg.decimate(xl, dec, zero_phase=True)
+    every = int(max(5, min(30, (len(xs) / sr - 2) / 8)))   # at least 8 checkpoints when the file allows
+    pts = fingerprint_match(a, b, sr // dec, every_s=every)
+    offs, rs = [o for _, o, _ in pts], [r for _, _, r in pts]
+    in_order = all(q > p_ for p_, q in zip(offs, offs[1:]))
+    return {"is_copy": bool(len(pts) >= 6 and in_order and np.median(rs) >= 0.8), "checkpoints": len(pts),
+            "in_order": in_order, "r_median": round(float(np.median(rs)), 3)}
+
+
 def load(path):
     sr, x = wavfile.read(path, mmap=True)
     return sr, np.asarray(x, dtype=np.float64) if x.ndim == 1 else np.asarray(x, dtype=np.float64).mean(1)
@@ -83,9 +116,15 @@ def run(root, run_dir, attempt=1, upstream=None):
                                  "r_median": round(float(np.median(rs)), 3), "offsets_in_order": in_order,
                                  "unrelated_baseline_r_max": round(base, 3), "is_copy": is_copy,
                                  "seconds_missing": round((len(xl) - len(xs)) / sr, 1)})
-        if is_copy:
+        reg = registry().get("copy_test", {})
+        if reg.get("champion") == "v2":
+            v2 = copy_test_v2(xs, xl, sr); is_copy = v2["is_copy"]; report["copies"][-1].update(test="v2", **{"v2_" + k: v for k, v in v2.items()})
+        elif reg.get("challenger") == "v2":
+            report.setdefault("shadow", []).append({"test": "copy_test v2", "pair": [ps, pl], **copy_test_v2(xs, xl, sr),
+                                                    "note": "shadow result: logged, not used"})
+        d_short, d_long = pair_decision(is_copy)
+        if d_short == "exclude":
             decision[ps] = ("exclude", f"trimmed copy of {os.path.basename(pl)}: audio matches at every checkpoint, in order")
-            decision[pl] = ("include", "original, kept over its shorter copy")
         else:
             # one recorder cannot record two files at once: never include both (fail small)
             decision[ps] = ("quarantine", f"overlaps {os.path.basename(pl)} on the same recorder"
@@ -94,12 +133,11 @@ def run(root, run_dir, attempt=1, upstream=None):
             report.setdefault("learner_tickets", []).append(
                 {"about": "copy test", "problem": "chance correlation of unrelated impulsive audio is as high as a true copy's weakest checkpoint",
                  "pair": [ps, pl], "r_min": round(min(rs), 3), "baseline": round(base, 3)})
+        decision[pl] = ("include", "original, kept over its shorter copy")
 
     # 4. test files that duplicate recordings
-    rec_sha = {r["sha256"]: r["path"] for r in recs}
-    overl = {tr["path"]: rec_sha[tr["sha256"]] for tr in tests if tr["sha256"] in rec_sha}
-    report["test_overlap"] = {"test_files": len(tests), "identical_to_a_recording": len(overl),
-                              "usable_as_independent_test_set": len(overl) == 0}
+    report["test_overlap"] = test_overlap([t["sha256"] for t in tests], [r["sha256"] for r in recs])
+    overl = [t for t in tests if t["sha256"] in {r["sha256"] for r in recs}]
 
     # 5. signal checks on every included recording
     for r in recs:

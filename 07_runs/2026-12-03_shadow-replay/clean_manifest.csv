@@ -1,0 +1,20 @@
+path,sha256,start,duration_s,device,deployment,decision,reason
+01_raw_audio/rec_01_20251106_0939.wav,ed7879cd5454a9cbd266cbd967d9ca11424627c2e9c7e148af2d0ea4aaa9a35b,2025-11-06 09:39:46,314.48,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_02_20251106_0949.wav,2564684e97f780f6069603459b9435d9b3dfd49575f041fd9d18f72a5c15a9af,2025-11-06 09:49:45,328.9,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_03_20251106_1000.wav,b14669f6a14a3892f5b937b27f259266b3e4ead9f2e909daa972e9064323b832,2025-11-06 10:00:40,114.68,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_04_20251106_1005.wav,a360c96d0e4eeb3db7b5c0ea7015640bce67d88a4600527bd994f785e49c63c5,2025-11-06 10:05:05,234.83,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_05_20251106_1120.wav,76b83175c41e294c5d8921a3d9a430ed1cc8f0937daf14f04f4d37295daeeb80,2025-11-06 11:20:49,162.37,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_06_20251106_1126.wav,888bdbf3d187821b48fb69d926688f286a6dbfc1837bc7bde4a3f035fe0e6daf,2025-11-06 11:26:22,311.4,ZOOM Handy Recorder H1n,unregistered,include,"original, kept over its shorter copy"
+01_raw_audio/rec_07_20251106_1135.wav,058f82eac7bdd328bfa1bcbddd8b868dc7bc637904439b7ef22b1c88092f2642,2025-11-06 11:35:34,121.46,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_08_20251106_1144.wav,be1e7aa026521b9c1889e2993677ac47c8f19d40bf10975358927bdf52b6734c,2025-11-06 11:44:11,260.91,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_09_20251107_0955.wav,a9041a1faaa6f9254d2612facf1bca2ba5ceccd5b1c305be38ed70078830e61f,2025-11-07 09:55:30,61.48,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_10_20251107_1000.wav,c8091db36dad8de05719b50c3139dd0dca070232c980164ab13813a1b0d9700e,2025-11-07 10:00:47,267.1,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_11_20251118_0923.wav,17aa781653a955bd34cb1920fc8ba4f87504fd6ca31c170c617f9127701c6e55,2025-11-18 09:23:27,328.22,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_12_20251118_0932.wav,c66c4be00496c0b43b6fa8ae7f91720f4d1908c6a6ed905cb0ad45129f10175e,2025-11-18 09:32:14,202.94,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_13_20251118_0940.wav,3950559446f8d714366360cd70d2324fd0aa4301ccf1e3ebe9fa66908f03cf4b,2025-11-18 09:40:02,395.58,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_14_20251118_1103.wav,23f7aadc2ffc4a47084e0d365f2cbe6c578fd3590ba34d74989b5b4ac72ca5fb,2025-11-18 11:03:02,190.92,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_15_20251118_1108.wav,1fa6061e3200df87348180f1f9f7186f17b2849809eba96792c8c9d74c399660,2025-11-18 11:08:52,345.57,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_16_20251118_1118.wav,75ed3940d86546fa09fa87a06ac575bfba63c0c1348129f9b4fc7b1850a4a0de,2025-11-18 11:18:20,169.98,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_17_20251118_1125.wav,561c143bf00199d62d7849ee196c74ac37feffd6086960f76158ac3f0147c27b,2025-11-18 11:25:46,236.45,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/rec_18_20251119_1033.wav,aaadbaf1562fbd3cd96af673080b3300787c9528fdd6356411a3dec7d510b05a,2025-11-19 10:33:52,335.68,ZOOM Handy Recorder H1n,unregistered,include,
+01_raw_audio/_excluded/duplicate_of_rec_06_20251106_1126.wav,9c7e408f0b37cc42da702ad2716397781122d9e5760cc7cc1b58762e2f43801f,2025-11-06 11:26:22,271.96,ZOOM Handy Recorder H1n,unregistered,quarantine,overlaps rec_06_20251106_1126.wav on the same recorder (same start second); copy test inconclusive (r_min 0.66 vs unrelated audio 0.64)

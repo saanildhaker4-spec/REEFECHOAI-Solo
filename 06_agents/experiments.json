@@ -1,0 +1,30 @@
+{
+  "how_it_works": "The Learner queues an experiment when a lesson points to a better method that cannot be proven with the data in hand. A challenger is built and scored only once its benchmark exists; it then follows the promotion rule in registry.json. Rule changes already in shadow (copy_test v2, snap_leak v2) are tracked in registry.json, not here.",
+  "E1": {
+    "question": "Does a fish detector that rejects broadband bursts and events inside steady noise bands find real calls more reliably than the current one?",
+    "from_lesson": "L7",
+    "champion": "fish detector in 02_code/leviathan_pipeline.py @ 735945f",
+    "challenger": "not built yet: reject events whose energy rise spans the whole 0-1.5 kHz band at once, and events in a band that stays lit through the surrounding seconds",
+    "benchmark_needed": "at least 100 fish-event candidates labelled 'call' or 'not a call' by an expert listener, frozen before any challenger is scored. The 20 events from the 2026-12-03 spot check (07_runs/2026-12-03_full-run/gate1_spot_check_events.csv) can be the first 20, labelled without seeing the Verifier's verdicts.",
+    "blocked_on": "people: expert labels",
+    "status": "waiting"
+  },
+  "E2": {
+    "question": "Does blueprint recipe v1 (at least 3 Fish-active clips, no Rumble-masked clips, at most 3 clips per recording) help a degraded reef more than v0 (the 12 healthiest clips, nothing else)?",
+    "from_lesson": null,
+    "champion": "recipe v1 (06_agents/composer.py)",
+    "challenger": "recipe v0",
+    "benchmark_needed": "a field comparison: matched degraded patches playing v1, playing v0, and silent controls, with fish counts and soundscape recordings over several weeks. This cannot be judged from recordings alone.",
+    "blocked_on": "people: speaker fleet, permit limits and a field plan (Phase 3)",
+    "status": "waiting"
+  },
+  "E3": {
+    "question": "Are the health differences between recordings real reef differences, or time of day?",
+    "from_lesson": "L5",
+    "champion": "Ecologist compares all recordings together and attaches the time-of-day warning",
+    "challenger": "Ecologist compares only recordings from the same time window, or from the same recorder and place",
+    "benchmark_needed": "a device registry giving, for each file, the recorder, location, depth and deployment time, plus recordings of the same spots at different times of day",
+    "blocked_on": "people: device registry",
+    "status": "waiting"
+  }
+}

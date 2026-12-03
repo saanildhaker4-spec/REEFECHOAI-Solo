@@ -15,6 +15,12 @@ from ledger import Ledger
 PRIVATE = [re.compile(p, re.I) for p in [r"[A-Z]:\\\\?Users\\\\?[^\\\"\s]+", r"/home/claude", r"/mnt/user-data", r"/sessions/[^\s\"]+", r"OneDrive\\\\"]]
 
 
+def redact(text):
+    for rx in PRIVATE:
+        text = rx.sub("<local path>", text)
+    return text
+
+
 def digest(run_dir, history_tables):
     E = Ledger(run_dir).entries()
     last = {}
@@ -99,9 +105,7 @@ def gate3(run_dir, pub):
             if f.lower().endswith(".wav") and f != "blueprint_loop.wav":
                 failures.append(f"raw audio in publish copy: {f}")
             if f.endswith((".json", ".jsonl", ".csv", ".md", ".txt")):
-                s = open(p, encoding="utf-8", errors="ignore").read(); s2 = s
-                for rx in PRIVATE:
-                    s2 = rx.sub("<local path>", s2)
+                s = open(p, encoding="utf-8", errors="ignore").read(); s2 = redact(s)
                 if s2 != s:
                     open(p, "w", encoding="utf-8").write(s2); redacted.append(os.path.relpath(p, pub))
     size = sum(os.path.getsize(p) for p in files)

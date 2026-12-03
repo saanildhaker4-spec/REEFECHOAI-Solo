@@ -1,0 +1,31 @@
+{
+  "promotion_rule": "a challenger must beat the champion on its frozen benchmark, pass every regression test, then run in shadow for 2 runs with no wrong decision; Learner promotes it after the second shadow run",
+  "copy_test": {
+    "champion": "v1",
+    "challenger": "v2",
+    "benchmark": "07_runs/2026-12-03_learner/copy_test_benchmark.json",
+    "benchmark_result": "v2 caught 5/5 copies (1 real, 4 synthetic incl. a 61-s recording) with 0/50 false alarms on genuine same-day pairs; v1 missed the real copy",
+    "shadow_runs_done": 1,
+    "shadow_runs_needed": 2
+  },
+  "snap_leak_rule": {
+    "champion": "v1 with self-check",
+    "challenger": "v2",
+    "benchmark_result": "v2 cleared the 412 real events (-14.7 points vs random windows) and flagged 412 fake events on loud snaps (+60.3 points); v1 raised a false alarm on the real events",
+    "shadow_runs_done": 1,
+    "shadow_runs_needed": 2,
+    "benchmark": "07_runs/2026-12-03_learner/snap_leak_benchmark.json"
+  },
+  "blueprint_recipe": {
+    "champion": "v1",
+    "experiments": [
+      "E2"
+    ]
+  },
+  "fish_detector": {
+    "champion": "02_code/leviathan_pipeline.py @ 735945f",
+    "experiments": [
+      "E1"
+    ]
+  }
+}

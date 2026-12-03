@@ -1,0 +1,12 @@
+{
+ "gate": 1,
+ "attempt": 1,
+ "result": "pass_pending_visual_review",
+ "failures": [],
+ "notes": [
+  "v1 leak rule fired (23.8% over 6 dB) but withdrawn by self-check: random windows cross it 38.5% of the time (excess -14.7 points)",
+  "snap-leak share 23.8% overall; worst recordings: rec_04 42%, rec_08 40%, rec_09 38%"
+ ],
+ "snap_leak_share": 0.2379,
+ "snap_leak_v2_excess_pp": -14.7
+}

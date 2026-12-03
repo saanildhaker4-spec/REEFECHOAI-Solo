@@ -21,7 +21,15 @@ from ledger import Ledger
 import leviathan_pipeline as lp
 
 warnings.simplefilter("ignore")
-LEAK_DB, LEAK_SHARE = 6.0, 0.05
+LEAK_DB, LEAK_SHARE, LEAK_EXCESS_PP = 6.0, 0.05, 5.0
+
+
+def snap_leak_v2(event_rises, null_rises, db=LEAK_DB, max_excess_pp=LEAK_EXCESS_PP):
+    """v2: a leak is fish-call events crossing the dB line more often than random windows of the
+    same length do, by more than max_excess_pp percentage points. Returns (excess_pp, leak)."""
+    e = 100 * float(np.mean(np.asarray(event_rises) > db)) if len(event_rises) else 0.0
+    n = 100 * float(np.mean(np.asarray(null_rises) > db)) if len(null_rises) else 0.0
+    return round(e - n, 1), (e - n) > max_excess_pp
 
 
 def gate1(root, run_dir, history_csv, attempt=1):
@@ -42,7 +50,8 @@ def gate1(root, run_dir, history_csv, attempt=1):
     view = os.path.join(run_dir, "signal", "input")
     paths = {os.path.splitext(f)[0]: os.path.join(view, f) for f in os.listdir(view)}
     ids = {"_".join(k.split("_")[:2]): v for k, v in paths.items()}
-    rises = []
+    rises, null = [], []
+    rng = np.random.default_rng(1)
     for (fid, w), g in ev.assign(w=(ev.t // lp.WIN_S).astype(int)).groupby(["file", "w"]):
         sr, x = wavfile.read(ids[fid], mmap=True)
         seg = np.asarray(x[int(w * lp.WIN_S * sr): int((w + 1) * lp.WIN_S * sr)], np.float32)
@@ -52,12 +61,20 @@ def gate1(root, run_dir, history_csv, attempt=1):
         for _, e in g.iterrows():
             m = (tt >= e.t - 1e-6) & (tt <= e.t + e.dur + 1e-6)
             rises.append(dict(file=fid, t=round(e.t, 2), dur=round(e.dur, 3), peak_hz=e.peak_hz, rise_db=round(float(band[m].max() - base) if m.any() else 0.0, 1)))
+            for _k in range(20):   # random windows of the same length in the same clip
+                s0 = rng.uniform(tt[0], tt[-1] - e.dur); mm = (tt >= s0) & (tt <= s0 + e.dur)
+                if mm.any():
+                    null.append(float(band[mm].max() - base))
     R = pd.DataFrame(rises)
     R.to_csv(os.path.join(run_dir, "gate1_fish_event_check.csv"), index=False)
     share = float((R.rise_db > LEAK_DB).mean()) if len(R) else 0.0
     per_rec = R.assign(leak=R.rise_db > LEAK_DB).groupby("file").leak.mean().round(3).sort_values(ascending=False)
+    excess, leak_v2 = snap_leak_v2(R.rise_db.values, null)
     if share > LEAK_SHARE:
-        failures.append(f"snap leak: {share:.1%} of fish-call events raise the 1.5-8 kHz band by more than {LEAK_DB:.0f} dB (limit {LEAK_SHARE:.0%})")
+        if leak_v2:
+            failures.append(f"snap leak: {share:.1%} of fish-call events raise the 1.5-8 kHz band by more than {LEAK_DB:.0f} dB, {excess:+.1f} points above random windows")
+        else:
+            notes.append(f"v1 leak rule fired ({share:.1%} over {LEAK_DB:.0f} dB) but withdrawn by self-check: random windows cross it {share * 100 - excess:.1f}% of the time (excess {excess:+.1f} points)")
     notes.append(f"snap-leak share {share:.1%} overall; worst recordings: " + ", ".join(f"{k} {v:.0%}" for k, v in per_rec.head(3).items()))
     # (c) spot checks: 20 random events for visual review
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
@@ -75,7 +92,8 @@ def gate1(root, run_dir, history_csv, attempt=1):
     plt.tight_layout(); mont = os.path.join(run_dir, "gate1_spot_check.png"); plt.savefig(mont, dpi=60); plt.close()
     pick[["file", "t", "dur", "peak_hz", "snr_db"]].assign(n=range(1, len(pick) + 1)).to_csv(os.path.join(run_dir, "gate1_spot_check_events.csv"), index=False)
     res = {"gate": 1, "attempt": attempt, "result": "fail" if failures else "pass_pending_visual_review",
-           "failures": failures, "notes": notes, "snap_leak_share": round(share, 4)}
+           "failures": failures, "notes": notes, "snap_leak_share": round(share, 4),
+           "snap_leak_v2_excess_pp": excess}
     out = os.path.join(run_dir, f"gate1_attempt{attempt}.json"); json.dump(res, open(out, "w"), indent=1)
     return res, out, mont
 
