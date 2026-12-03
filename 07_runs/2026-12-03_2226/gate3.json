@@ -1,0 +1,10 @@
+{
+ "gate": 3,
+ "result": "pass",
+ "failures": [],
+ "files": 24,
+ "size_mb": 8.6,
+ "redacted_local_paths_in": [],
+ "raw_audio": "none (links to recordings were left out)",
+ "web_app": "unchanged since its last check: not re-run"
+}

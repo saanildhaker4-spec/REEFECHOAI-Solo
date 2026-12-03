@@ -1,0 +1,15 @@
+{
+  "_how_to_use": "When speakers and a permit exist, copy this file to field_setup.json in the same folder and fill it in. Without field_setup.json the chain still runs: deployment waits and the loop stays packaged.",
+  "speaker_spec": {
+    "model": "",
+    "band_hz": [100, 20000]
+  },
+  "permit_limits": {
+    "permit_id": "",
+    "max_level_db_re_1uPa_at_1m": null,
+    "daily_hours": "e.g. 18:00-06:00"
+  },
+  "speaker_fleet": [
+    {"speaker_id": "", "site": "", "lat": null, "lon": null}
+  ]
+}

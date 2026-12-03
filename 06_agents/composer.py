@@ -59,9 +59,12 @@ def run(root, run_dir, attempt=1, recipe=None, upstream=None):
              constraints={"speaker_spec": "not set up", "permit_limits": "not set up", "recipe": R["version"]},
              upstream_findings=upstream or [])
     pool = pd.read_csv(pool_path)
-    picks = select(pool, R)
-    view = os.path.join(run_dir, "signal", "input")
-    paths = {"_".join(f.split("_")[:2]): os.path.join(view, f) for f in os.listdir(view)}
+    picks = select(pool, R) if len(pool) else pool
+    if len(picks) < 2:
+        L.reply("blueprint_composer", "failed", warnings=[f"only {len(picks)} usable clip(s) in the candidate pool: a loop needs at least 2"])
+        return None, None
+    files = pd.read_csv(os.path.join(run_dir, "signal", "tables", "files.csv"))
+    paths = {r.file: os.path.join(root, r.path) for r in files.itertuples()}   # the audio the Signal Analyst analysed
     segs, sr = [], lp.SR_EXPECT
     target = None
     for _, r in picks.iterrows():

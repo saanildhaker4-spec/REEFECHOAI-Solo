@@ -17,6 +17,8 @@ from ledger import Ledger
 warnings.simplefilter("ignore")
 
 
+MANIFEST = ["id", "path", "sha256", "start", "duration_s", "device", "deployment", "condition", "analysis_path", "analysis_sha256",
+            "decision", "reason"]
 REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registry.json")
 
 
@@ -50,6 +52,21 @@ def copy_test_v2(xs, xl, sr, dec=4):
             "in_order": in_order, "r_median": round(float(np.median(rs)), 3)}
 
 
+def parse_time(s):
+    """Recording start from the file header or the registry; None when missing or unreadable."""
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M"):
+        try:
+            return datetime.datetime.strptime((s or "").strip(), fmt)
+        except ValueError:
+            pass
+    return None
+
+
+def set_aside(path):
+    """Files in a folder whose name starts with '_' were set aside by a person."""
+    return "/_" in "/" + os.path.dirname(path.replace(os.sep, "/"))
+
+
 def load(path):
     sr, x = wavfile.read(path, mmap=True)
     return sr, np.asarray(x, dtype=np.float64) if x.ndim == 1 else np.asarray(x, dtype=np.float64).mean(1)
@@ -73,11 +90,13 @@ def run(root, run_dir, attempt=1, upstream=None):
     cat_path = os.path.join(run_dir, "catalog.csv")
     L.ticket("integrity_auditor", [cat_path], expects="clean_manifest.csv + integrity_report.json", attempt=attempt,
              upstream_findings=upstream or [])
-    cat = list(csv.DictReader(open(cat_path)))
+    cat = list(csv.DictReader(open(cat_path, encoding="utf-8")))
     recs = [r for r in cat if r["role"] == "recording" and r["decision"] != "reject"]
     tests = [r for r in cat if r["role"] == "test"]
     report = {"exact_duplicates": [], "time_overlaps": [], "copies": [], "test_overlap": {}, "signal_checks": {}}
     decision = {r["path"]: ("include", "") for r in recs}
+    apath = {r["path"]: os.path.join(root, r.get("analysis_path") or r["path"]) for r in recs}   # converted copy when there is one
+    bad_time = [r["path"] for r in recs if r["start"] and parse_time(r["start"]) is None]
 
     # 1. exact duplicates among recordings
     by_sha = {}
@@ -90,27 +109,28 @@ def run(root, run_dir, attempt=1, upstream=None):
                 decision[p] = ("exclude", f"byte-identical to {sorted(paths)[0]}")
 
     # 2. one recorder cannot record two files at once: overlapping intervals are suspicious
-    t = lambda r: datetime.datetime.strptime(r["start"], "%Y-%m-%d %H:%M:%S")
     for a, b in itertools.combinations(recs, 2):
-        if a["device"] != b["device"] or not a["start"] or not b["start"]:
+        a0, b0 = parse_time(a["start"]), parse_time(b["start"])
+        if a["device"] != b["device"] or a0 is None or b0 is None:
             continue
-        a0, b0 = t(a), t(b)
         a1, b1 = a0 + datetime.timedelta(seconds=float(a["duration_s"])), b0 + datetime.timedelta(seconds=float(b["duration_s"]))
         if a0 < b1 and b0 < a1:
             report["time_overlaps"].append({"files": [a["path"], b["path"]], "same_start_second": a0 == b0})
 
     # 3. audio fingerprint for each overlapping pair: is the shorter one a copy of the longer one?
+    sha = {r["path"]: r["sha256"] for r in recs}
     for ov in report["time_overlaps"]:
         p1, p2 = ov["files"]
-        sr, x1 = load(os.path.join(root, p1)); _, x2 = load(os.path.join(root, p2))
+        if sha[p1] == sha[p2]:
+            continue                                      # byte-identical: already settled in step 1
+        sr, x1 = load(apath[p1]); _, x2 = load(apath[p2])
         (ps, xs), (pl, xl) = sorted([(p1, x1), (p2, x2)], key=lambda z: len(z[1]))
         pts = fingerprint_match(xs, xl, sr)
         rs = [r for _, _, r in pts]; offs = [o for _, o, _ in pts]
         in_order = all(b >= a for a, b in zip(offs, offs[1:]))
         # baseline: the same pieces against an unrelated recording
-        other = next(r["path"] for r in recs if r["path"] not in (p1, p2))
-        _, xo = load(os.path.join(root, other))
-        base = max(r for _, _, r in fingerprint_match(xs, xo, sr))
+        other = next((r["path"] for r in recs if r["path"] not in (p1, p2)), None)
+        base = max(r for _, _, r in fingerprint_match(xs, load(apath[other])[1], sr)) if other else 1.0
         is_copy = min(rs) > 0.5 and in_order and min(rs) > 5 * base
         report["copies"].append({"shorter": ps, "longer": pl, "checkpoints": len(pts), "r_min": round(min(rs), 3),
                                  "r_median": round(float(np.median(rs)), 3), "offsets_in_order": in_order,
@@ -143,7 +163,7 @@ def run(root, run_dir, attempt=1, upstream=None):
     for r in recs:
         if decision[r["path"]][0] != "include":
             continue
-        sr, x = load(os.path.join(root, r["path"]))
+        sr, x = load(apath[r["path"]])
         n = 10 * sr; rms = np.array([np.sqrt(np.mean(x[i:i + n] ** 2)) + 1e-12 for i in range(0, len(x) - n + 1, n)])
         jumps = np.abs(np.diff(20 * np.log10(rms)))
         z = (x == 0).astype(np.int8); runs = np.diff(np.flatnonzero(np.diff(np.concatenate([[0], z, [0]]))))[::2] if z.any() else np.array([0])
@@ -158,15 +178,22 @@ def run(root, run_dir, attempt=1, upstream=None):
         elif chk["flat_topped_samples"] > 0.001 * len(x):
             decision[r["path"]] = ("quarantine", "clipped: flat-topped peaks")
 
+    # files set aside by a person are audited but never analysed
+    for r in recs:
+        if set_aside(r["path"]) and decision[r["path"]][0] == "include":
+            decision[r["path"]] = ("exclude", "set aside by a person (folder name starts with _); passes every check")
+
     # contract: no overlapping pair on one recorder may end with both files included
     for ov in report["time_overlaps"]:
         assert not all(decision[p][0] == "include" for p in ov["files"]), f"both overlapping files included: {ov['files']}"
 
-    manifest = [dict(path=r["path"], sha256=r["sha256"], start=r["start"], duration_s=r["duration_s"], device=r["device"],
-                     deployment=r["deployment"], decision=decision[r["path"]][0], reason=decision[r["path"]][1]) for r in recs]
+    manifest = [dict(id=r.get("id", ""), path=r["path"], sha256=r["sha256"], start=r["start"], duration_s=r["duration_s"], device=r["device"],
+                     deployment=r["deployment"], condition=r.get("condition", ""), analysis_path=r.get("analysis_path") or r["path"],
+                     analysis_sha256=r.get("analysis_sha256") or r["sha256"],
+                     decision=decision[r["path"]][0], reason=decision[r["path"]][1]) for r in recs]
     man_path = os.path.join(run_dir, "clean_manifest.csv")
-    with open(man_path, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(manifest[0])); w.writeheader(); w.writerows(manifest)
+    with open(man_path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=MANIFEST); w.writeheader(); w.writerows(manifest)
     rep_path = os.path.join(run_dir, "integrity_report.json")
     json.dump(report, open(rep_path, "w"), indent=1)
 
@@ -175,9 +202,16 @@ def run(root, run_dir, attempt=1, upstream=None):
     decisions = [f"{len(inc)} recordings included, {sum(m['decision'] == 'exclude' for m in manifest)} excluded, "
                  f"{sum(m['decision'] == 'quarantine' for m in manifest)} quarantined"]
     decisions += [f"{m['decision']} {m['path']}: {m['reason']}" for m in manifest if m["decision"] != "include"]
-    decisions.append(f"04_test_data refused as an independent test set: {len(overl)} of {len(tests)} files are byte-identical to recordings")
-    warn = [f"{p}: level jumps {v} dB between adjacent 10-s windows (handling or a passing noise source?)" for p, v in jumps.items()]
-    circuit = sum(m["decision"] != "include" for m in manifest) / max(1, len(manifest)) > 0.3
+    if not tests:
+        decisions.append("no test set supplied (04_test_data is empty or missing)")
+    elif overl:
+        decisions.append(f"04_test_data refused as an independent test set: {len(overl)} of {len(tests)} files are byte-identical to recordings")
+    else:
+        decisions.append(f"04_test_data usable as a test set: none of its {len(tests)} files duplicates a recording")
+    warn = [f"{p}: recording time '{next(r['start'] for r in recs if r['path'] == p)}' is unreadable; time checks skip it" for p in bad_time]
+    warn += [f"{p}: level jumps {v} dB between adjacent 10-s windows (handling or a passing noise source?)" for p, v in jumps.items()]
+    audited = [m for m in manifest if not set_aside(m["path"])]          # files a person set aside don't count
+    circuit = sum(m["decision"] != "include" for m in audited) / max(1, len(audited)) > 0.3
     status = "failed" if circuit else "done"
     if circuit:
         warn.append("circuit breaker: over 30% of files failed integrity; stopping before analysis")

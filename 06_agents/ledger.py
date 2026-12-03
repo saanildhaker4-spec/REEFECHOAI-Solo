@@ -31,7 +31,7 @@ class Ledger:
 
     def _write(self, entry):
         entry = {"at": now(), **entry}
-        with open(self.path, "a") as fh:
+        with open(self.path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return entry
 
@@ -50,13 +50,23 @@ class Ledger:
                             "decisions": list(decisions), "warnings": list(warnings)})
 
     def _file(self, p):
-        rel = os.path.relpath(p, os.path.dirname(os.path.dirname(self.run_dir)))
+        rel = os.path.relpath(p, os.path.dirname(os.path.dirname(os.path.abspath(self.run_dir)))).replace(os.sep, "/")
         return {"path": rel, "sha256": sha256(p)} if os.path.isfile(p) else {"path": rel}
 
     def entries(self):
         if not os.path.exists(self.path):
             return []
-        return [json.loads(l) for l in open(self.path)]
+        return [json.loads(l) for l in open(self.path, encoding="utf-8")]
+
+    def last_reply(self, agent):
+        return next((e for e in reversed(self.entries()) if e["type"] == "reply" and e["agent"] == agent), None)
+
+    def verify_outputs(self, agent):
+        """The Orchestrator calls this at each hand-off: outputs whose checksum changed since the reply."""
+        rep = self.last_reply(agent) or {"outputs": []}
+        root = os.path.dirname(os.path.dirname(os.path.abspath(self.run_dir)))
+        return [f["path"] for f in rep["outputs"]
+                if "sha256" in f and (not os.path.isfile(os.path.join(root, f["path"])) or sha256(os.path.join(root, f["path"])) != f["sha256"])]
 
     def verify_inputs(self, ticket):
         """Receiving agents call this first: any checksum mismatch means bad_input."""

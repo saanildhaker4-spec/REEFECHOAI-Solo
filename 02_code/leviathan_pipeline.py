@@ -159,16 +159,18 @@ def band_levels(f, P):
 
 
 # ---------------------------------------------------------------- main
-def analyze(data_dir, out_dir):
+def analyze(data_dir, out_dir, recordings=None):
+    """recordings: optional {id: path} to analyse instead of every WAV under data_dir
+    (paths in files.csv are then relative to data_dir)."""
     rows, events, tonal_log, files = [], [], [], []
-    for name, path in list_recordings(data_dir).items():
+    for name, path in (recordings or list_recordings(data_dir)).items():
         sr, x = wavfile.read(path, mmap=True)
         x = np.asarray(x, dtype=np.float32)
         if x.ndim > 1:
             x = x.mean(1)
         n = int(WIN_S * sr)
         stamp = read_bwf_time(path)
-        files.append(dict(file=name, path=os.path.relpath(path, data_dir), start=stamp, duration_s=len(x) / sr,
+        files.append(dict(file=name, path=os.path.relpath(path, data_dir).replace(os.sep, "/"), start=stamp, duration_s=len(x) / sr,
                           peak=float(np.abs(x).max())))
         for w, i0 in enumerate(range(0, len(x) - n + 1, n)):
             seg = x[i0:i0 + n]

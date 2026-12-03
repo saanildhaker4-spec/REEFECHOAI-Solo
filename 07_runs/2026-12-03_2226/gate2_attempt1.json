@@ -1,0 +1,30 @@
+{
+ "gate": 2,
+ "attempt": 1,
+ "result": "pass",
+ "failures": [],
+ "checks": {
+  "health": {
+   "loop_median": 0.58,
+   "typical_clip": -0.14,
+   "quietest_10pct": -1.42
+  },
+  "seam": {
+   "wrap_hf_energy_percentile": 31.2,
+   "wrap_step_vs_median_step": 0.76
+  },
+  "clipping": {
+   "peak": 0.89,
+   "flat_topped_samples": 0
+  },
+  "machine_tones": {
+   "windows_with_tones": 0
+  },
+  "repeats": {
+   "sources": 12,
+   "unique": 12
+  },
+  "speaker_and_permit": "not checked: speaker spec and permit limits are not set up"
+ },
+ "deployment": "on hold until speaker spec and permit limits are set up"
+}

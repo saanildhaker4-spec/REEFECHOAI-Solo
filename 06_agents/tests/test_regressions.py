@@ -91,6 +91,73 @@ def test_delivery_metadata_is_not_a_change():             # incident: copies on 
     assert not r["ok"] and sorted(r["changed"]) == ["loop.wav", "note.md"]
 
 
+def _wav(path, x, sr=SR):
+    from scipy.io import wavfile
+    os.makedirs(os.path.dirname(path), exist_ok=True); wavfile.write(path, sr, x)
+
+
+def test_rerun_on_same_data_is_not_a_new_trial():           # found building run_chain.py: a replay must not promote a rule
+    import csv, shutil, learner
+    d = tempfile.mkdtemp(); run = os.path.join(d, "07_runs", "r"); os.makedirs(run)
+    def make(sha_a, sha_b):
+        with open(os.path.join(run, "clean_manifest.csv"), "w", newline="") as fh:
+            w = csv.writer(fh); w.writerow(["path", "sha256", "decision"]); w.writerow(["a.wav", sha_a, "quarantine"]); w.writerow(["b.wav", sha_b, "include"])
+        json.dump({"time_overlaps": [{"files": ["a.wav", "b.wav"]}], "shadow": [{"test": "copy_test v2", "pair": ["a.wav", "b.wav"], "is_copy": True, "r_median": 0.98}]},
+                  open(os.path.join(run, "integrity_report.json"), "w"))
+        json.dump({"snap_leak_v2_excess_pp": -14.7}, open(os.path.join(run, "gate1_attempt1.json"), "w"))
+    reg = os.path.join(d, "registry.json")
+    json.dump({"copy_test": {"champion": "v1", "challenger": "v2", "shadow_runs_done": 0, "shadow_runs_needed": 2},
+               "snap_leak_rule": {"champion": "v1", "challenger": "v2", "shadow_runs_done": 0, "shadow_runs_needed": 2}}, open(reg, "w"))
+    ok = lambda: (True, "skipped inside a test")
+    make("aa", "bb"); learner.review_run(run, run, reg, ok); learner.review_run(run, run, reg, ok)   # the same data twice
+    r = json.load(open(reg))
+    assert r["copy_test"]["shadow_runs_done"] == 1 and r["snap_leak_rule"]["shadow_runs_done"] == 1
+    make("cc", "dd"); learner.review_run(run, run, reg, ok)                                         # new data: second trial, promotion
+    r = json.load(open(reg))
+    assert r["copy_test"]["champion"] == "v2" and r["snap_leak_rule"]["champion"] == "v2"
+
+
+def test_other_formats_are_converted_before_analysis():     # 16-bit PCM would read as +/-32768 and look clipped
+    import intake
+    from scipy.io import wavfile
+    d = tempfile.mkdtemp(); x = reef_like(3, 11) * 0.5
+    st = np.stack([x, 0.8 * x], 1); y = np.round(np.clip(st, -1, 1) * 32767).astype("<i2")
+    _wav(os.path.join(d, "in", "phone.wav"), np.interp(np.arange(0, len(x), SR / 44100), np.arange(len(x)), y[:, 0]).astype("<i2"), 44100)
+    rows = [{"id": "rec_99", "path": "in/phone.wav", "decision": "convert", "reason": "test"}]
+    intake.convert(d, os.path.join(d, "run"), rows)
+    sr, z = wavfile.read(os.path.join(d, rows[0]["analysis_path"]))
+    assert sr == SR and z.dtype == np.float32 and z.ndim == 1 and abs(len(z) - len(x)) <= 2 and 0.05 < np.abs(z).max() <= 1.0
+
+
+def test_recording_ids_stay_the_same_from_run_to_run():     # results must not shift when files are added or renamed
+    import intake
+    reg = [{"id": "rec_01", "sha256": "s1"}, {"id": "rec_02", "sha256": "s2"}]
+    recs = [{"path": "01_raw_audio/renamed.wav", "sha256": "s2", "start": "2025-11-06 10:00:00"},
+            {"path": "01_raw_audio/new_b.wav", "sha256": "s4", "start": "2025-12-01 09:00:00"},
+            {"path": "01_raw_audio/new_a.wav", "sha256": "s3", "start": "2025-12-01 08:00:00"},
+            {"path": "01_raw_audio/z/copy.wav", "sha256": "s3", "start": "2025-12-01 08:00:00"},
+            {"path": "01_raw_audio/_excluded/old.wav", "sha256": "s5", "start": ""}]
+    intake.assign_ids(recs, reg)
+    ids = {r["path"].split("/")[-1]: r["id"] for r in recs}
+    assert ids == {"renamed.wav": "rec_02", "new_a.wav": "rec_03", "new_b.wav": "rec_04", "copy.wav": "rec_03-dup1", "old.wav": "x01"}
+
+
+def test_set_aside_file_is_never_analysed():                 # a person's _excluded folder is respected
+    import csv
+    d = tempfile.mkdtemp(); run = os.path.join(d, "07_runs", "r"); os.makedirs(run)
+    rows = []
+    for i, rel in enumerate(["01_raw_audio/rec_01_20251201_0900.wav", "01_raw_audio/_excluded/rec_02_20251201_1000.wav"]):
+        _wav(os.path.join(d, rel), (reef_like(30, 20 + i) * 0.3).astype(np.float32))
+        rows.append(dict(id=f"rec_0{i + 1}", path=rel, role="recording", decision="accept", reason="", sha256=f"s{i}",
+                         start=f"2025-12-01 {9 + i:02d}:00:00", duration_s="30", device="H1n", deployment="unregistered", condition="",
+                         analysis_path=rel, analysis_sha256=f"s{i}"))
+    with open(os.path.join(run, "catalog.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    man, _ = integrity.run(d, run)
+    dec = {m["path"].split("/")[-1]: m["decision"] for m in man}
+    assert dec == {"rec_01_20251201_0900.wav": "include", "rec_02_20251201_1000.wav": "exclude"}
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

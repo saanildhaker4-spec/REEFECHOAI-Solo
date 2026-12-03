@@ -6,3 +6,6 @@ _to_delete/
 __pycache__/
 *.pyc
 .DS_Store
+# made by run_chain.py: converted copies of recordings, and publish copies
+07_runs/*/converted/
+07_runs/_publish/

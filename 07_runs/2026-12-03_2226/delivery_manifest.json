@@ -1,0 +1,159 @@
+{
+ "made": "2026-12-03T16:57:37+00:00",
+ "files": {
+  "analysis_note.md": {
+   "sha256": "03e87bfb3e9a481fe7f10629e4e08779df66505b5ca9b38cda2d7ee171f72e1a",
+   "bytes": 1333,
+   "compare": "bytes"
+  },
+  "blueprint_loop.wav": {
+   "sha256": "75fa2a8b64a4a144dd197f5f87f81e9bb14829aa3e4b6cab154fc486d8d6be9c",
+   "bytes": 6912044,
+   "compare": "content",
+   "content_sha256": "68af2f056ac2ea1faac1d1a588518af3a979c7235fa0a9bfe874da75f806be77",
+   "chunks": [
+    "fmt ",
+    "data"
+   ]
+  },
+  "blueprint_recipe.json": {
+   "sha256": "9043da024b48a9753ba7f8e52dc3744cbd2df1cada5366747c678a12f70811bf",
+   "bytes": 2055,
+   "compare": "bytes"
+  },
+  "candidate_pool.csv": {
+   "sha256": "2fd0329fc3618a98885d0b528be76b0e0297b1b6ce1c9f54f2f0dd85cae03893",
+   "bytes": 98881,
+   "compare": "bytes"
+  },
+  "catalog.csv": {
+   "sha256": "9a03fc9ca65d3aef8ffe1dc39710673be48241c51f02f948f24b2afc41bf2371",
+   "bytes": 11803,
+   "compare": "bytes"
+  },
+  "clean_manifest.csv": {
+   "sha256": "b83375d1da0f742f590e8e07d72b1876d435e5980cfd06beef21741502ac3ff2",
+   "bytes": 5794,
+   "compare": "bytes"
+  },
+  "deployment_record.json": {
+   "sha256": "5dff3b107dd377d0a7bb4e587eee194871eb9ae0baa281f4f419ebd6b899d1a2",
+   "bytes": 431,
+   "compare": "bytes"
+  },
+  "digest.md": {
+   "sha256": "3885f6ccb3ac750e0e8f006ca9f935348339d6fadf816c41d5f4e2cc2e8729ff",
+   "bytes": 4962,
+   "compare": "bytes"
+  },
+  "gate1.json": {
+   "sha256": "3397c40f154bd1e1c165add00257df4fa5fd9d10b99708e7ac5c2705250fff19",
+   "bytes": 1162,
+   "compare": "bytes"
+  },
+  "gate1_attempt1.json": {
+   "sha256": "17f7e79e4ffb94500e0609c65a0228aed611c930a0760c2a39d4189469d2d01c",
+   "bytes": 437,
+   "compare": "bytes"
+  },
+  "gate1_fish_event_check.csv": {
+   "sha256": "83a38ee39b04baf5b226d53bae76cdc5c68704f5d3dbf3d0d9b37bf8f9b81f64",
+   "bytes": 12458,
+   "compare": "bytes"
+  },
+  "gate1_spot_check.png": {
+   "sha256": "ecb04b467916e0a7a6576128f036593c94e95ac21a62bd26571dc8432ecf131e",
+   "bytes": 1065896,
+   "compare": "content",
+   "content_sha256": "4a59e4b26489c5a02834bef821316638b35cd5df0b3a9f016bca63976953e4b4",
+   "chunks": [
+    "IHDR",
+    "tEXt",
+    "pHYs",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IDAT",
+    "IEND"
+   ]
+  },
+  "gate1_spot_check_events.csv": {
+   "sha256": "5fc48571f1923e6f1e07749e4d3e1a38fa8c47305a4a4d2a6824f4da7ddd3c44",
+   "bytes": 985,
+   "compare": "bytes"
+  },
+  "gate2_attempt1.json": {
+   "sha256": "298ccda452acf321e09c6ac1cc3823b9f8a63dcfe573a68aefb8b47d3da2f59c",
+   "bytes": 601,
+   "compare": "bytes"
+  },
+  "gate3.json": {
+   "sha256": "0a1227c87a0ac1351a8ff681e4748cea4b9d2afd8d178343d3894acd7f2254a3",
+   "bytes": 229,
+   "compare": "bytes"
+  },
+  "intake_scan.jsonl": {
+   "sha256": "9c3144181c4175ae2f085136ceeda0888e6516e8093ee2b3663e9ad5ee05511f",
+   "bytes": 11508,
+   "compare": "bytes"
+  },
+  "integrity_report.json": {
+   "sha256": "cd38b078404dde42827baf26aba59c2c0cdb8760243879f24dec0d9077b081d7",
+   "bytes": 4941,
+   "compare": "bytes"
+  },
+  "ledger.jsonl": {
+   "sha256": "00d2ff94806a22170c0b513a4b068bd88be5e755d3b3221947033d4f07047012",
+   "bytes": 16775,
+   "compare": "bytes"
+  },
+  "monitor_report.json": {
+   "sha256": "7a5594875e38e2e3f655657643c9106b17fa565d318f098192cb39bf7404774f",
+   "bytes": 1824,
+   "compare": "bytes"
+  },
+  "recording_scores.csv": {
+   "sha256": "82e850b9b26b246bde8aeaddd4c680e2c54cf3de81d5cbacf6874664aafce18a",
+   "bytes": 2825,
+   "compare": "bytes"
+  },
+  "scored_clips.csv": {
+   "sha256": "931050070873f959f2ccc2345c6db231535d653b844a690776ee33166e19e853",
+   "bytes": 206056,
+   "compare": "bytes"
+  },
+  "signal/tables/files.csv": {
+   "sha256": "50d666c73063ccd209731e1312977232f568d49e4c73c28ad9cfcfb2af7a9934",
+   "bytes": 1762,
+   "compare": "bytes"
+  },
+  "signal/tables/fish_events.csv": {
+   "sha256": "2aa177dddda30b8dd047f9cc832c4922b5ad49f92bf26563bdc3f4cd4108ac2e",
+   "bytes": 19228,
+   "compare": "bytes"
+  },
+  "signal/tables/tonal_noise.json": {
+   "sha256": "6810f0930cdb8cfcbd3a14f70f5014dd7970a4ae3fcc3b5f5fef2302aea63f5f",
+   "bytes": 274,
+   "compare": "bytes"
+  },
+  "signal/tables/windows.csv": {
+   "sha256": "06c0263d74c49aeb40cac17867acbf1c49c1fd69b93e5a4e8e149ad8463a1c74",
+   "bytes": 200216,
+   "compare": "bytes"
+  }
+ }
+}

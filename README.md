@@ -33,6 +33,7 @@ This repository is a working prototype of the software engine. It was run on 18 
 
 ```
 01_raw_audio/        recordings go here (not in git; see below)
+  recordings_registry.csv recording IDs, plus recorder, site and reef condition for you to fill in
 02_code/
   leviathan_pipeline.py   stages 1-3
   blueprint.py            stage 4
@@ -46,6 +47,9 @@ This repository is a working prototype of the software engine. It was run on 18 
   leviathan_console.html  the web app; open it in any browser
   src/                    engine.js (JavaScript port of the pipeline), page source, model, samples, build + check scripts
 06_agents/           the multi-agent system: one script per agent, plus
+  run_chain.py            runs the whole chain with one command
+  verify_copy.py          checks that a copy of a run matches what was published
+  field_setup.example.json  speakers and permit limits, to fill in when they exist
   registry.json           which version of each rule is live, and which are on trial
   lessons.md              what past runs taught the system, and what now enforces each lesson
   experiments.json        improvements waiting on data or people
@@ -62,7 +66,45 @@ rename_log.csv       original file names → neutral names (rec_01 … rec_18)
 - **Failures:** a gate failure sends the work back to the agent that produced it, with the reason.
 - **Learner:** it can only improve a rule through a challenger. The challenger must win on a frozen benchmark, pass every regression test, and then run in shadow for two runs before it is promoted.
 
-The first run is `07_runs/2026-12-03_full-run` (status *partial*: analysis done, deployment waiting on speakers and permit limits). The Learner's review of it is in `07_runs/2026-12-03_learner/learner_report.md`. To run the regression tests:
+The first run is `07_runs/2026-12-03_full-run` (status *partial*: analysis done, deployment waiting on speakers and permit limits). The Learner's review of it is in `07_runs/2026-12-03_learner/learner_report.md`.
+
+### Run everything with one command
+
+```bash
+pip install -r 02_code/requirements.txt
+python 06_agents/run_chain.py
+```
+
+It takes about a minute per hour of audio. Each run gets its own folder in `07_runs/` holding:
+- `digest.md`, a summary;
+- `ledger.jsonl`, every step and decision.
+
+The run ends with one of these statuses:
+- **partial:** the analysis passed every check, and some steps are waiting on people (listed at the end).
+- **held:** a check needs a person, and the script says what to do. Exit code 2.
+- **failed:** an agent failed twice. Exit code 1.
+
+Other options:
+- `--accept-new-range`: continue when gate 1 finds the recordings unlike the published data.
+- `--data` and `--test`: use other folders.
+
+### Adding recordings
+
+1. Put the WAV files anywhere under `01_raw_audio/`. Any names, sub-folders, sample rates, bit depths and channel counts are fine.
+   - Each file must be between 10 seconds and 1 hour long. Split longer recordings.
+   - Files below 32 kHz are rejected.
+   - Other formats are converted to 32 kHz mono 32-bit float inside the run folder. Your files are never changed.
+   - A folder whose name starts with `_` is set aside: its files are audited but not analysed.
+2. Run `python 06_agents/run_chain.py`. New files get the next IDs (`rec_19`, `rec_20`, ...) in recording order. IDs stay fixed from run to run, even if a file is renamed.
+3. Fill in `recorder_id`, `site` and `reef_condition` in `01_raw_audio/recordings_registry.csv`. This lets the system:
+   - compare reefs;
+   - tell apart two recorders of the same model that recorded at the same time.
+   
+   For files with no time in their header, also fill in `recorded`.
+
+A run never updates `03_results`, the dashboard or the web app. If the numbers change, the digest says so, and the run can then be promoted to become the published results.
+
+To run the regression tests:
 
 ```bash
 python 06_agents/tests/test_regressions.py

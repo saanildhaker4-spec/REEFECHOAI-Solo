@@ -14,6 +14,7 @@ Each gate returns pass / fail with named failures.
 """
 import csv, json, os, re, sys, warnings
 import numpy as np, pandas as pd
+from scipy import signal
 from scipy.io import wavfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "02_code"))
@@ -37,19 +38,24 @@ def gate1(root, run_dir, history_csv, attempt=1):
     sig = os.path.join(run_dir, "signal", "tables")
     win, evp = os.path.join(sig, "windows.csv"), os.path.join(sig, "fish_events.csv")
     L.ticket("verifier:gate1", [win, evp, history_csv], expects="gate1.json", attempt=attempt)
-    df, ev, hist = pd.read_csv(win), pd.read_csv(evp), pd.read_csv(history_csv)
-    failures, notes = [], []
+    df = pd.read_csv(win)
+    ev = pd.read_csv(evp) if os.path.getsize(evp) > 1 else pd.DataFrame(columns=["file", "t", "dur", "peak_hz", "snr_db"])
+    hist = pd.read_csv(history_csv) if os.path.exists(history_csv) else None
+    failures, notes, range_failures = [], [], []
     # (a) ranges against history
     for c in ["snap_rate", "fish_calls", "ACI", "Hf", "Ht", "L_snap", "L_flow", "fish_minus_snap"]:
         if df[c].isna().any() or np.isinf(df[c]).any():
             failures.append(f"{c}: missing or infinite values")
-        lo, hi = hist[c].quantile(0.05), hist[c].quantile(0.95)
-        if not lo <= df[c].median() <= hi:
-            failures.append(f"{c}: median {df[c].median():.2f} outside history's 5-95% band [{lo:.2f}, {hi:.2f}]")
+        if hist is not None:
+            lo, hi = hist[c].quantile(0.05), hist[c].quantile(0.95)
+            if not lo <= df[c].median() <= hi:
+                range_failures.append(f"{c}: median {df[c].median():.2f} outside history's 5-95% band [{lo:.2f}, {hi:.2f}]")
+    if hist is None:
+        notes.append("no published history to compare ranges with: range check skipped")
+    failures += range_failures
     # (b) snap leak: does the 1.5-8 kHz band rise during a "fish call"?
-    view = os.path.join(run_dir, "signal", "input")
-    paths = {os.path.splitext(f)[0]: os.path.join(view, f) for f in os.listdir(view)}
-    ids = {"_".join(k.split("_")[:2]): v for k, v in paths.items()}
+    files = pd.read_csv(os.path.join(sig, "files.csv"))
+    ids = {r.file: os.path.join(root, r.path) for r in files.itertuples()}   # the audio the Signal Analyst analysed
     rises, null = [], []
     rng = np.random.default_rng(1)
     for (fid, w), g in ev.assign(w=(ev.t // lp.WIN_S).astype(int)).groupby(["file", "w"]):
@@ -65,7 +71,7 @@ def gate1(root, run_dir, history_csv, attempt=1):
                 s0 = rng.uniform(tt[0], tt[-1] - e.dur); mm = (tt >= s0) & (tt <= s0 + e.dur)
                 if mm.any():
                     null.append(float(band[mm].max() - base))
-    R = pd.DataFrame(rises)
+    R = pd.DataFrame(rises, columns=["file", "t", "dur", "peak_hz", "rise_db"])
     R.to_csv(os.path.join(run_dir, "gate1_fish_event_check.csv"), index=False)
     share = float((R.rise_db > LEAK_DB).mean()) if len(R) else 0.0
     per_rec = R.assign(leak=R.rise_db > LEAK_DB).groupby("file").leak.mean().round(3).sort_values(ascending=False)
@@ -75,10 +81,16 @@ def gate1(root, run_dir, history_csv, attempt=1):
             failures.append(f"snap leak: {share:.1%} of fish-call events raise the 1.5-8 kHz band by more than {LEAK_DB:.0f} dB, {excess:+.1f} points above random windows")
         else:
             notes.append(f"v1 leak rule fired ({share:.1%} over {LEAK_DB:.0f} dB) but withdrawn by self-check: random windows cross it {share * 100 - excess:.1f}% of the time (excess {excess:+.1f} points)")
-    notes.append(f"snap-leak share {share:.1%} overall; worst recordings: " + ", ".join(f"{k} {v:.0%}" for k, v in per_rec.head(3).items()))
+    notes.append(f"snap-leak share {share:.1%} overall; worst recordings: " + ", ".join(f"{k} {v:.0%}" for k, v in per_rec.head(3).items())
+                 if len(R) else "no fish-call candidates: snap-leak check and spot check skipped")
     # (c) spot checks: 20 random events for visual review
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     from scipy import signal as sg
+    if not len(ev):
+        res = {"gate": 1, "attempt": attempt, "result": "fail" if failures else "pass_pending_visual_review", "failures": failures,
+               "range_failures": range_failures, "notes": notes, "snap_leak_share": 0.0, "snap_leak_v2_excess_pp": excess, "spot_check_events": 0}
+        out = os.path.join(run_dir, f"gate1_attempt{attempt}.json"); json.dump(res, open(out, "w"), indent=1)
+        return res, out, None
     pick = ev.sample(min(20, len(ev)), random_state=20261203).reset_index(drop=True)
     fig, ax = plt.subplots(4, 5, figsize=(17, 11))
     for a, (_, e) in zip(ax.flat, pick.iterrows()):
@@ -92,8 +104,8 @@ def gate1(root, run_dir, history_csv, attempt=1):
     plt.tight_layout(); mont = os.path.join(run_dir, "gate1_spot_check.png"); plt.savefig(mont, dpi=60); plt.close()
     pick[["file", "t", "dur", "peak_hz", "snr_db"]].assign(n=range(1, len(pick) + 1)).to_csv(os.path.join(run_dir, "gate1_spot_check_events.csv"), index=False)
     res = {"gate": 1, "attempt": attempt, "result": "fail" if failures else "pass_pending_visual_review",
-           "failures": failures, "notes": notes, "snap_leak_share": round(share, 4),
-           "snap_leak_v2_excess_pp": excess}
+           "failures": failures, "range_failures": range_failures, "notes": notes, "snap_leak_share": round(share, 4),
+           "snap_leak_v2_excess_pp": excess, "spot_check_events": len(pick)}
     out = os.path.join(run_dir, f"gate1_attempt{attempt}.json"); json.dump(res, open(out, "w"), indent=1)
     return res, out, mont
 
@@ -155,8 +167,15 @@ def gate2(root, run_dir, setup, attempt=1):
     if len(set(src)) != len(src):
         failures.append("a source clip is used twice")
     # 5. speaker band and permit level: only when the setup provides them
-    if setup.get("speaker_spec") and setup.get("permit_limits"):
+    band = (setup.get("speaker_spec") or {}).get("band_hz")
+    if band and setup.get("permit_limits"):
+        ff, pxx = signal.welch(x, sr, nperseg=4096)
+        outside = float(pxx[(ff < band[0]) | (ff > band[1])].sum() / (pxx.sum() + 1e-20))
         checks["speaker_and_permit"] = "checked"
+        checks["speaker_band"] = {"band_hz": band, "energy_outside_pct": round(100 * outside, 2)}
+        checks["level"] = "set on the speaker: the file's dBFS cannot be turned into dB re 1 uPa without the speaker's calibration"
+        if outside > 0.05:
+            failures.append(f"{100 * outside:.1f}% of the loop's energy is outside the speaker band {band[0]}-{band[1]} Hz")
     else:
         checks["speaker_and_permit"] = "not checked: speaker spec and permit limits are not set up"
     result = "fail" if failures else "pass"

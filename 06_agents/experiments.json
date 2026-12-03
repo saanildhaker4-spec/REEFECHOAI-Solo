@@ -23,8 +23,18 @@
     "from_lesson": "L5",
     "champion": "Ecologist compares all recordings together and attaches the time-of-day warning",
     "challenger": "Ecologist compares only recordings from the same time window, or from the same recorder and place",
-    "benchmark_needed": "a device registry giving, for each file, the recorder, location, depth and deployment time, plus recordings of the same spots at different times of day",
-    "blocked_on": "people: device registry",
+    "benchmark_needed": "01_raw_audio/recordings_registry.csv filled in with recorder_id, site and reef_condition for each recording, plus recordings of the same spots at different times of day",
+    "blocked_on": "people: fill in recordings_registry.csv (the chain creates it and keeps it up to date)",
     "status": "waiting"
+  },
+  "E4": {
+    "question": "Can a cheap content fingerprint, compared across every pair of recordings, catch copies that carry no recording time (re-encoded, renamed or exported files)?",
+    "from_lesson": null,
+    "why": "the copy test runs only on files that overlap in time on one recorder; a re-encoded copy without a header time escapes it",
+    "champion": "copy test on time-overlapping pairs only",
+    "challenger": "not built yet: 1-s band-energy envelopes for every file, cross-correlated across all pairs, with hits confirmed by copy test v2",
+    "benchmark_needed": "the copy-test benchmark plus re-encoded copies whose header times were removed",
+    "blocked_on": "nothing: the Learner can build it",
+    "status": "ready to build"
   }
 }

@@ -69,3 +69,16 @@ The gate passed (limit 25% clearly false), but fish counts are probably somewhat
 
 A chunk a copy has gained is reported and never removed. A missing or changed file is re-sent and checked again. The ledger is delivered last, after the run closes, and is checked like every other file.
 **Enforced by:** `verify_copy.py`; regression test *metadata added on delivery is not a change*. The check only adds safety and changes no decision, so it went live at once, like a new test.
+
+### L10 · all agents · found while building run_chain.py, before any incident
+**What happened:** Testing the agents on recordings unlike these 18 showed three ways new data would have gone wrong:
+- 16- and 24-bit recordings would have been read at a scale of ±32768 and looked clipped.
+- A re-run on the same recordings would have counted as a second trial and promoted a rule.
+- A file that a person had set aside in `_excluded` could have been analysed if it passed every check.
+
+**Rule now:** Recordings are converted to 32 kHz mono 32-bit float before analysis. A trial counts only if it brings data not already counted. Files in folders whose names start with `_` are audited but never analysed.
+**Enforced by:** these regression tests:
+- *other formats are converted before analysis*;
+- *a re-run on the same data is not a new trial*;
+- *a set-aside file is never analysed*;
+- *recording IDs stay the same from run to run*.

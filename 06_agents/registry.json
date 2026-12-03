@@ -1,12 +1,15 @@
 {
-  "promotion_rule": "a challenger must beat the champion on its frozen benchmark, pass every regression test, then run in shadow for 2 runs with no wrong decision; Learner promotes it after the second shadow run",
+  "promotion_rule": "a challenger must beat the champion on its frozen benchmark, pass every regression test, then run in shadow for 2 runs with no wrong decision; Learner promotes it after the second shadow run; a shadow run counts only if it brings data not already counted (same recordings, or the same overlapping pair, do not count twice)",
   "copy_test": {
     "champion": "v1",
     "challenger": "v2",
     "benchmark": "07_runs/2026-12-03_learner/copy_test_benchmark.json",
     "benchmark_result": "v2 caught 5/5 copies (1 real, 4 synthetic incl. a 61-s recording) with 0/50 false alarms on genuine same-day pairs; v1 missed the real copy",
     "shadow_runs_done": 1,
-    "shadow_runs_needed": 2
+    "shadow_runs_needed": 2,
+    "shadow_evidence": [
+      "888bdbf3d187821b48fb69d926688f286a6dbfc1837bc7bde4a3f035fe0e6daf|9c7e408f0b37cc42da702ad2716397781122d9e5760cc7cc1b58762e2f43801f"
+    ]
   },
   "snap_leak_rule": {
     "champion": "v1 with self-check",
@@ -14,7 +17,10 @@
     "benchmark_result": "v2 cleared the 412 real events (-14.7 points vs random windows) and flagged 412 fake events on loud snaps (+60.3 points); v1 raised a false alarm on the real events",
     "shadow_runs_done": 1,
     "shadow_runs_needed": 2,
-    "benchmark": "07_runs/2026-12-03_learner/snap_leak_benchmark.json"
+    "benchmark": "07_runs/2026-12-03_learner/snap_leak_benchmark.json",
+    "shadow_evidence": [
+      "7f78c180e3e0110c489d7b0c8e825f89670fa1a1789ca5fd537baba2c05c14f3"
+    ]
   },
   "blueprint_recipe": {
     "champion": "v1",
