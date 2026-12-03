@@ -1,0 +1,12 @@
+{
+ "gate": 1,
+ "attempt": 1,
+ "result": "fail",
+ "failures": [
+  "snap leak: 23.8% of fish-call events raise the 1.5-8 kHz band by more than 6 dB (limit 5%)"
+ ],
+ "notes": [
+  "snap-leak share 23.8% overall; worst recordings: rec_04 42%, rec_08 40%, rec_09 38%"
+ ],
+ "snap_leak_share": 0.2379
+}

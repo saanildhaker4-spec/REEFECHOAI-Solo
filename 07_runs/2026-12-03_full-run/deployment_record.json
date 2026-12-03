@@ -1,0 +1,14 @@
+{
+ "loop": "blueprint_loop.wav",
+ "sha256": "75fa2a8b64a4a144dd197f5f87f81e9bb14829aa3e4b6cab154fc486d8d6be9c",
+ "gate2": "pass",
+ "schedule": {
+  "speakers": [],
+  "start_date": null,
+  "daily_window": null,
+  "level_limit": null
+ },
+ "rollout": "one speaker first; the rest after Monitor confirms playback",
+ "status": "blocked",
+ "reason": "no speaker fleet or permit limits registered: deployment held, package ready to push"
+}

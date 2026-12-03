@@ -1,0 +1,170 @@
+{
+ "exact_duplicates": [],
+ "time_overlaps": [
+  {
+   "files": [
+    "01_raw_audio/rec_06_20251106_1126.wav",
+    "01_raw_audio/_excluded/duplicate_of_rec_06_20251106_1126.wav"
+   ],
+   "same_start_second": true
+  }
+ ],
+ "copies": [
+  {
+   "shorter": "01_raw_audio/_excluded/duplicate_of_rec_06_20251106_1126.wav",
+   "longer": "01_raw_audio/rec_06_20251106_1126.wav",
+   "checkpoints": 9,
+   "r_min": 0.661,
+   "r_median": 0.906,
+   "offsets_in_order": true,
+   "unrelated_baseline_r_max": 0.641,
+   "is_copy": false,
+   "seconds_missing": 39.4
+  }
+ ],
+ "test_overlap": {
+  "test_files": 19,
+  "identical_to_a_recording": 19,
+  "usable_as_independent_test_set": false
+ },
+ "signal_checks": {
+  "01_raw_audio/rec_01_20251106_0939.wav": {
+   "peak": 0.99,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 4.5,
+   "dc_offset": 8e-05
+  },
+  "01_raw_audio/rec_02_20251106_0949.wav": {
+   "peak": 0.629,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 3.7,
+   "dc_offset": 8e-05
+  },
+  "01_raw_audio/rec_03_20251106_1000.wav": {
+   "peak": 0.607,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 5.1,
+   "dc_offset": 4e-05
+  },
+  "01_raw_audio/rec_04_20251106_1005.wav": {
+   "peak": 0.551,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 3.5,
+   "dc_offset": 6e-05
+  },
+  "01_raw_audio/rec_05_20251106_1120.wav": {
+   "peak": 1.127,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 6.4,
+   "dc_offset": 1e-05
+  },
+  "01_raw_audio/rec_06_20251106_1126.wav": {
+   "peak": 1.066,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 6.8,
+   "dc_offset": 7e-05
+  },
+  "01_raw_audio/rec_07_20251106_1135.wav": {
+   "peak": 1.174,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 10.0,
+   "dc_offset": 0.0001
+  },
+  "01_raw_audio/rec_08_20251106_1144.wav": {
+   "peak": 1.179,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 7.8,
+   "dc_offset": 0.00011
+  },
+  "01_raw_audio/rec_09_20251107_0955.wav": {
+   "peak": 0.421,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 2.7,
+   "dc_offset": -1e-05
+  },
+  "01_raw_audio/rec_10_20251107_1000.wav": {
+   "peak": 0.909,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 3.7,
+   "dc_offset": 0.00016
+  },
+  "01_raw_audio/rec_11_20251118_0923.wav": {
+   "peak": 0.685,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 5.2,
+   "dc_offset": 1e-05
+  },
+  "01_raw_audio/rec_12_20251118_0932.wav": {
+   "peak": 0.775,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 8.0,
+   "dc_offset": 7e-05
+  },
+  "01_raw_audio/rec_13_20251118_0940.wav": {
+   "peak": 0.864,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 9.8,
+   "dc_offset": 3e-05
+  },
+  "01_raw_audio/rec_14_20251118_1103.wav": {
+   "peak": 1.244,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 7.8,
+   "dc_offset": 8e-05
+  },
+  "01_raw_audio/rec_15_20251118_1108.wav": {
+   "peak": 1.249,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 6.3,
+   "dc_offset": 0.00019
+  },
+  "01_raw_audio/rec_16_20251118_1118.wav": {
+   "peak": 1.209,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 7.5,
+   "dc_offset": 9e-05
+  },
+  "01_raw_audio/rec_17_20251118_1125.wav": {
+   "peak": 1.186,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 8.9,
+   "dc_offset": 3e-05
+  },
+  "01_raw_audio/rec_18_20251119_1033.wav": {
+   "peak": 0.667,
+   "flat_topped_samples": 0,
+   "longest_zero_run_ms": 0.0,
+   "max_level_jump_db_between_10s_windows": 4.1,
+   "dc_offset": -1e-05
+  }
+ },
+ "learner_tickets": [
+  {
+   "about": "copy test",
+   "problem": "chance correlation of unrelated impulsive audio is as high as a true copy's weakest checkpoint",
+   "pair": [
+    "01_raw_audio/_excluded/duplicate_of_rec_06_20251106_1126.wav",
+    "01_raw_audio/rec_06_20251106_1126.wav"
+   ],
+   "r_min": 0.661,
+   "baseline": 0.641
+  }
+ ]
+}

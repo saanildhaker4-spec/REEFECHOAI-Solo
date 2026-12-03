@@ -1,0 +1,128 @@
+{
+ "recipe": {
+  "version": "v1",
+  "clips": 12,
+  "max_per_recording": 3,
+  "exclude_types": [
+   "Rumble-masked"
+  ],
+  "min_type": {
+   "Fish-active": 3
+  },
+  "crossfade_s": 1.0,
+  "highpass_hz": 80,
+  "peak": 0.89
+ },
+ "duration_s": 108.0,
+ "sample_rate": 32000,
+ "sources": [
+  {
+   "file": "rec_18",
+   "win": 21,
+   "t0": 210.0,
+   "RAHI": 1.049,
+   "type": "Snapping chorus",
+   "snap_rate": 73.8,
+   "fish_calls": 3
+  },
+  {
+   "file": "rec_18",
+   "win": 32,
+   "t0": 320.0,
+   "RAHI": 0.898,
+   "type": "Snapping chorus",
+   "snap_rate": 77.0,
+   "fish_calls": 0
+  },
+  {
+   "file": "rec_02",
+   "win": 17,
+   "t0": 170.0,
+   "RAHI": 0.808,
+   "type": "Snapping chorus",
+   "snap_rate": 75.3,
+   "fish_calls": 2
+  },
+  {
+   "file": "rec_02",
+   "win": 10,
+   "t0": 100.0,
+   "RAHI": 0.793,
+   "type": "Snapping chorus",
+   "snap_rate": 69.2,
+   "fish_calls": 1
+  },
+  {
+   "file": "rec_02",
+   "win": 11,
+   "t0": 110.0,
+   "RAHI": 0.762,
+   "type": "Snapping chorus",
+   "snap_rate": 69.2,
+   "fish_calls": 3
+  },
+  {
+   "file": "rec_15",
+   "win": 18,
+   "t0": 180.0,
+   "RAHI": 0.729,
+   "type": "Sparse snapping",
+   "snap_rate": 66.9,
+   "fish_calls": 2
+  },
+  {
+   "file": "rec_10",
+   "win": 11,
+   "t0": 110.0,
+   "RAHI": 0.716,
+   "type": "Snapping chorus",
+   "snap_rate": 84.8,
+   "fish_calls": 2
+  },
+  {
+   "file": "rec_10",
+   "win": 6,
+   "t0": 60.0,
+   "RAHI": 0.694,
+   "type": "Snapping chorus",
+   "snap_rate": 79.1,
+   "fish_calls": 2
+  },
+  {
+   "file": "rec_13",
+   "win": 33,
+   "t0": 330.0,
+   "RAHI": 0.64,
+   "type": "Snapping chorus",
+   "snap_rate": 81.3,
+   "fish_calls": 1
+  },
+  {
+   "file": "rec_13",
+   "win": 18,
+   "t0": 180.0,
+   "RAHI": 0.615,
+   "type": "Fish-active",
+   "snap_rate": 81.4,
+   "fish_calls": 3
+  },
+  {
+   "file": "rec_15",
+   "win": 0,
+   "t0": 0.0,
+   "RAHI": 0.564,
+   "type": "Fish-active",
+   "snap_rate": 70.6,
+   "fish_calls": 3
+  },
+  {
+   "file": "rec_18",
+   "win": 10,
+   "t0": 100.0,
+   "RAHI": 0.543,
+   "type": "Fish-active",
+   "snap_rate": 81.1,
+   "fish_calls": 4
+  }
+ ]
+}

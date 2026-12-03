@@ -1,0 +1,117 @@
+{
+ "playback_verification": "not applicable: nothing deployed",
+ "treated_vs_control": "not possible: no device registry",
+ "equipment": [
+  {
+   "file": "rec_01",
+   "clips": 31,
+   "rumble_pct": 93.5,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_02",
+   "clips": 32,
+   "rumble_pct": 3.1,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_03",
+   "clips": 11,
+   "rumble_pct": 18.2,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_04",
+   "clips": 23,
+   "rumble_pct": 30.4,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_05",
+   "clips": 16,
+   "rumble_pct": 0.0,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_06",
+   "clips": 31,
+   "rumble_pct": 16.1,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_07",
+   "clips": 12,
+   "rumble_pct": 41.7,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_08",
+   "clips": 26,
+   "rumble_pct": 0.0,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_09",
+   "clips": 6,
+   "rumble_pct": 0.0,
+   "tone_pct": 16.7
+  },
+  {
+   "file": "rec_10",
+   "clips": 26,
+   "rumble_pct": 0.0,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_11",
+   "clips": 32,
+   "rumble_pct": 0.0,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_12",
+   "clips": 20,
+   "rumble_pct": 0.0,
+   "tone_pct": 5.0
+  },
+  {
+   "file": "rec_13",
+   "clips": 39,
+   "rumble_pct": 7.7,
+   "tone_pct": 2.6
+  },
+  {
+   "file": "rec_14",
+   "clips": 19,
+   "rumble_pct": 5.3,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_15",
+   "clips": 34,
+   "rumble_pct": 20.6,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_16",
+   "clips": 16,
+   "rumble_pct": 12.5,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_17",
+   "clips": 23,
+   "rumble_pct": 0.0,
+   "tone_pct": 0.0
+  },
+  {
+   "file": "rec_18",
+   "clips": 33,
+   "rumble_pct": 0.0,
+   "tone_pct": 3.0
+  }
+ ],
+ "alerts": [
+  "rec_01: 94% of clips masked by water or handling rumble; mount or shield the hydrophone"
+ ]
+}

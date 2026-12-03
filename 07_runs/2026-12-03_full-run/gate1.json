@@ -1,0 +1,22 @@
+{
+ "gate": 1,
+ "result": "pass",
+ "checks": {
+  "ranges_vs_history": "pass: all 8 feature medians inside the history 5-95% band",
+  "snap_leak": "pass after self-check: fish events show less high-band energy than random windows (23.8% vs 38.5% over 6 dB)",
+  "spot_check": "pass: 14 of 20 plausible, 3 unclear, 3 likely false (15%, limit 25%)"
+ },
+ "spot_check_detail": {
+  "reviewed": 20,
+  "plausible_fish": 14,
+  "unclear": 3,
+  "likely_false": 3,
+  "likely_false_events": [
+   "#10 rec_08 246.5 s: broadband burst, 0-1.5 kHz",
+   "#11 rec_18 211.8 s: busy patch, no distinct call",
+   "#16 rec_09 12.4 s: inside a steady 200-300 Hz band that spans the whole view"
+  ],
+  "rule": "pass if at most 25% look clearly false",
+  "reviewer": "Verifier visual review of rendered spectrograms (Claude), not expert listening"
+ }
+}
