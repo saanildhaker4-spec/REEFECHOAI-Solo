@@ -1,0 +1,34 @@
+[
+ {
+  "file": "myora_06",
+  "site": "myora",
+  "t0": 10.0,
+  "freqs_hz": [
+   234
+  ]
+ },
+ {
+  "file": "myora_09",
+  "site": "myora",
+  "t0": 40.0,
+  "freqs_hz": [
+   66
+  ]
+ },
+ {
+  "file": "myora_10",
+  "site": "myora",
+  "t0": 380.0,
+  "freqs_hz": [
+   62
+  ]
+ },
+ {
+  "file": "myora_11",
+  "site": "myora",
+  "t0": 120.0,
+  "freqs_hz": [
+   328
+  ]
+ }
+]

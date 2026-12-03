@@ -1,0 +1,83 @@
+{
+ "windows_used": [
+  {
+   "file": "myora_11",
+   "t0": 210.0,
+   "RAHI": 1.093
+  },
+  {
+   "file": "myora_11",
+   "t0": 320.0,
+   "RAHI": 0.94
+  },
+  {
+   "file": "myora_11",
+   "t0": 310.0,
+   "RAHI": 0.916
+  },
+  {
+   "file": "myora_02",
+   "t0": 100.0,
+   "RAHI": 0.858
+  },
+  {
+   "file": "myora_02",
+   "t0": 170.0,
+   "RAHI": 0.84
+  },
+  {
+   "file": "myora_02",
+   "t0": 110.0,
+   "RAHI": 0.817
+  },
+  {
+   "file": "goat_06",
+   "t0": 180.0,
+   "RAHI": 0.798
+  },
+  {
+   "file": "myora_07",
+   "t0": 60.0,
+   "RAHI": 0.705
+  },
+  {
+   "file": "myora_07",
+   "t0": 110.0,
+   "RAHI": 0.704
+  },
+  {
+   "file": "myora_10",
+   "t0": 330.0,
+   "RAHI": 0.645
+  },
+  {
+   "file": "myora_10",
+   "t0": 320.0,
+   "RAHI": 0.62
+  },
+  {
+   "file": "myora_10",
+   "t0": 180.0,
+   "RAHI": 0.61
+  }
+ ],
+ "duration_s": 108.0,
+ "blueprint": {
+  "snap_rate": 74.8,
+  "fish_calls_per_min": 13.8,
+  "ACI": 576.1,
+  "RAHI": 0.64
+ },
+ "dataset_median": {
+  "snap_rate": 71.9,
+  "fish_calls_per_min": 5.9,
+  "ACI": 541.2,
+  "RAHI": -0.22
+ },
+ "bottom10pct_zombie": {
+  "snap_rate": 50.4,
+  "fish_calls_per_min": 3.1,
+  "ACI": 524.2,
+  "RAHI": -1.4
+ }
+}

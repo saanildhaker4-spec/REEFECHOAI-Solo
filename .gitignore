@@ -1,0 +1,8 @@
+# Raw hydrophone recordings are large (~600 MB); keep them local
+01_raw_audio/**/*.wav
+01_raw_audio/**/*.WAV
+04_test_data/
+_to_delete/
+__pycache__/
+*.pyc
+.DS_Store

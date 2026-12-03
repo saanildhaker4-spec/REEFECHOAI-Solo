@@ -1,0 +1,67 @@
+{
+ "cv": "GroupKFold by recording",
+ "results": {
+  "MLP_neural_net | raw_spectrum+indices": {
+   "window_acc": 0.882,
+   "window_bal_acc": 0.888,
+   "recording_acc": 0.947
+  },
+  "RandomForest | raw_spectrum+indices": {
+   "window_acc": 0.851,
+   "window_bal_acc": 0.846,
+   "recording_acc": 0.947
+  },
+  "MLP_neural_net | gain_invariant_spectrum+indices": {
+   "window_acc": 0.858,
+   "window_bal_acc": 0.862,
+   "recording_acc": 0.947
+  },
+  "RandomForest | gain_invariant_spectrum+indices": {
+   "window_acc": 0.821,
+   "window_bal_acc": 0.816,
+   "recording_acc": 0.895
+  }
+ },
+ "top_features": [
+  [
+   "2241-2842Hz",
+   0.1415
+  ],
+  [
+   "1767-2241Hz",
+   0.1168
+  ],
+  [
+   "2842-3604Hz",
+   0.0736
+  ],
+  [
+   "ACI",
+   0.0596
+  ],
+  [
+   "snap_rate",
+   0.0527
+  ],
+  [
+   "1393-1767Hz",
+   0.0458
+  ],
+  [
+   "264-335Hz",
+   0.0404
+  ],
+  [
+   "fish_minus_snap",
+   0.04
+  ],
+  [
+   "7353-9325Hz",
+   0.0393
+  ],
+  [
+   "Ht",
+   0.0389
+  ]
+ ]
+}

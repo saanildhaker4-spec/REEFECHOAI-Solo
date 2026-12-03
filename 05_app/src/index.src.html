@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leviathan Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work tool for a reef-restoration pitch: calm, exact, instrument-like
+   IDEA a hydrophone console on a research boat: the recording's sound picture is the screen
+   PICTURE the live spectrogram of the selected 10-s clip, fish calls boxed, health timeline beneath
+   COLOUR deep-sea ground #04202e, panel #0b3346, ink #e6f3f5; aqua #2ed3b7 = healthy, sand #e9c46a, coral #ff6b5a = zombie
+   TYPE Barlow Condensed for figures and titles + Inter for text
+   LAYOUT laptop: title row with add button; recordings list left, spectrogram + readouts right; blueprint band below. phone: stacked, picture first after title */
+:root{color-scheme:dark;--bg:#04202e;--panel:#0b3346;--panel2:#0f3d53;--line:#1d5068;--ink:#e6f3f5;--mute:#93b7c3;--aqua:#2ed3b7;--sand:#e9c46a;--coral:#ff6b5a;--focus:#7fe8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.02;margin:0}
+h2{font-size:24px;line-height:1.1;margin:0 0 6px}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:22px max(3vw,16px) 40px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+.lede{color:var(--mute);max-width:62ch;margin-top:6px}
+.btn{font:600 15px Inter,sans-serif;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--aqua)}
+.btn.pri{background:var(--aqua);color:#032a2a;border-color:var(--aqua)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.row:focus-visible,.cell:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.drop{margin-top:16px;border:1.5px dashed var(--line);border-radius:14px;padding:12px 16px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.drop.over{border-color:var(--aqua);background:#0b3346;color:var(--ink)}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:16px;border-radius:12px;overflow:hidden}
+.stage{background:var(--panel);padding:10px 14px}
+.stage b{display:block;font:600 13px Inter,sans-serif;color:var(--mute)}
+.stage span{font:600 20px "Barlow Condensed",sans-serif}
+.main{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid transparent;cursor:pointer}
+.row:hover{border-color:var(--line)}
+.row.sel{border-color:var(--aqua)}
+.row .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sub{grid-column:1/-1;color:var(--mute);font-size:13px}
+.row .hv{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap}
+.mini{grid-column:1/-1;display:flex;gap:1px;height:6px;border-radius:3px;overflow:hidden;margin-top:4px}
+.mini i{flex:1}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;grid-column:1/-1;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--aqua);width:0}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#123f55;color:var(--ink);white-space:nowrap}
+.note{color:var(--mute);font-size:13px}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:12px 0}
+.read{background:var(--panel2);border-radius:10px;padding:8px 12px}
+.read b{display:block;font:500 12.5px Inter,sans-serif;color:var(--mute)}
+.read .num{font-size:30px;line-height:1.1;white-space:nowrap}
+.read .num small{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.fig{position:relative;height:clamp(240px,34vw,360px);background:#021821;border-radius:10px;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ph{position:absolute;top:8px;bottom:22px;width:2px;background:#fff;opacity:0;pointer-events:none}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+select{font:500 15px Inter,sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.tl{display:flex;gap:2px;margin-top:12px;flex-wrap:wrap}
+.cell{all:unset;box-sizing:border-box;flex:1 0 14px;max-width:44px;height:26px;border-radius:4px;cursor:pointer;border:2px solid transparent}
+.cell.flag{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 3px,transparent 3px 7px)!important}
+.cell.sel{border-color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.winfo{margin-top:8px;font-size:14px}
+.bp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;margin-top:16px}
+.cmp{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.cmp .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.cmp .t{height:14px;background:#06283a;border-radius:7px;position:relative}
+.cmp .t i{position:absolute;top:0;bottom:0;border-radius:7px}
+.cmp .t .z{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.cmp .v{text-align:right;font:600 18px "Barlow Condensed",sans-serif}
+audio{width:100%;margin-top:10px}
+.src{color:var(--mute);font-size:13px;margin-top:8px}
+details{margin-top:18px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+details li{margin:4px 0;max-width:85ch}
+.msg{min-height:20px;font-size:13.5px;margin-top:8px}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+@media(max-width:860px){.main,.bp{grid-template-columns:minmax(0,1fr)}.main .card.pic{order:-1}}
+@media(max-width:560px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.read .num{font-size:26px}.cmp .r{grid-template-columns:7em minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Leviathan Console</h1>
+      <p class="lede">Drop hydrophone recordings of a reef. The engine finds snapping shrimp, fish calls and noise, scores reef health, says which site it sounds like, and builds a healthy-reef playback loop. Everything runs in this browser; your files are never uploaded.</p>
+    </div>
+    <div class="acts">
+      <button class="btn pri" id="add">Add recordings</button>
+      <button class="btn" id="clear">Clear all</button>
+    </div>
+  </div>
+  <input type="file" id="fi" accept=".wav,.WAV,audio/*" multiple hidden>
+  <div class="drop" id="drop"><span>Drop .wav files anywhere on this page (32 kHz works best; other rates and formats are converted).</span></div>
+
+  <div class="stages" aria-label="Pipeline status">
+    <div class="stage"><b>1 Capture</b><span id="s1">—</span></div>
+    <div class="stage"><b>2 Detect</b><span id="s2">—</span></div>
+    <div class="stage"><b>3 Score</b><span id="s3">—</span></div>
+    <div class="stage"><b>4 Blueprint</b><span id="s4">—</span></div>
+  </div>
+
+  <div class="main">
+    <section class="card" aria-labelledby="rh">
+      <div class="head"><h2 id="rh">Recordings</h2><button class="btn" id="csv" hidden>Results (.csv)</button></div>
+      <p class="note" id="lnote"></p>
+      <div class="list" id="list"></div>
+    </section>
+
+    <section class="card pic" aria-labelledby="ph">
+      <div class="head"><h2 id="ph">—</h2><span class="note" id="pstamp"></span></div>
+      <div class="reads">
+        <div class="read"><b>Health index</b><span class="num" id="rH">—</span></div>
+        <div class="read"><b>Sounds like site</b><span class="num" id="rS">—</span></div>
+        <div class="read"><b>Snaps per second</b><span class="num" id="rN">—</span></div>
+        <div class="read"><b>Fish calls / min</b><span class="num" id="rF">—</span></div>
+        <div class="read"><b>Noise-flagged</b><span class="num" id="rX">—</span></div>
+      </div>
+      <div class="fig" id="fig"><canvas id="spec" role="img" aria-label="Spectrogram of the selected 10-second clip"></canvas><div class="ph" id="phd"></div></div>
+      <div class="ctl">
+        <button class="btn" id="play" disabled>Play clip</button>
+        <label class="note" for="band">View</label>
+        <select id="band"><option value="full">Whole range, 0–16 kHz</option><option value="low">Fish band, 0–2 kHz</option></select>
+        <span class="note">Frequency on the left (k = kHz). Bright vertical streaks are shrimp snaps; boxes mark fish calls.</span>
+      </div>
+      <div class="tl" id="tl" aria-label="Health of each 10-second clip"></div>
+      <div class="legend"><span><i style="background:var(--coral)"></i>zombie-like</span><span><i style="background:var(--sand)"></i>typical</span><span><i style="background:var(--aqua)"></i>lively</span><span><i style="background:repeating-linear-gradient(135deg,#000 0 3px,#7d97a0 3px 7px)"></i>noise-flagged</span></div>
+      <p class="winfo" id="winfo"></p>
+    </section>
+  </div>
+
+  <section class="card bp" aria-labelledby="bh">
+    <div>
+      <h2 id="bh">Healthy-reef blueprint</h2>
+      <p class="note">Takes the best clean clips (above a typical clip, at most 3 per recording), removes rumble below 80 Hz and machine tones, evens their loudness and joins them with 1-second crossfades into a seamless loop for the reef speaker.</p>
+      <div class="ctl">
+        <label class="note" for="nclip">Clips</label>
+        <select id="nclip"><option>6</option><option selected>12</option><option>18</option></select>
+        <button class="btn pri" id="build" disabled>Build blueprint</button>
+      </div>
+      <p class="msg" id="bmsg"></p>
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <div>
+      <div class="fig" style="height:clamp(180px,22vw,240px)"><canvas id="bspec" role="img" aria-label="Spectrogram of the first 10 seconds of the blueprint loop"></canvas></div>
+      <audio id="aud" controls loop hidden></audio>
+      <div class="ctl"><button class="btn" id="dl" hidden>Download loop (.zip)</button><span class="note" id="dlmsg"></span></div>
+      <p class="src" id="bsrc"></p>
+    </div>
+  </section>
+
+  <details>
+    <summary>How the engine works, and its limits</summary>
+    <ul>
+      <li>Each recording is cut into 10-second clips. Shrimp snaps are sharp clicks above 2 kHz counted against the clip's own background. Fish calls are 80–1,000 Hz pulses lasting 80 ms–2 s that don't spill into the snap band. Noise flags mark steady machine tones, water/handling rumble below 80 Hz, and distortion.</li>
+      <li>Health index: the average of how far snap rate, fish calls and acoustic complexity sit above or below the training data's typical clip, minus penalties for noise. 0 is typical, positive is livelier.</li>
+      <li>Site guess: a neural network trained on the project's 18 genuine recordings from goat and myora (the duplicate myora_05 was left out). For any other reef it reports the closer of those two, not a new site.</li>
+      <li>Levels are uncalibrated, site is not the same as health, and fish calls are detector candidates, not confirmed by listening.</li>
+    </ul>
+  </details>
+</div>
+
+<script>/*ENGINE*/</script>
+<script>
+{
+const MODEL = /*MODEL*/;
+const SAMPLES = /*SAMPLES*/;
+const L = window.Leviathan, SR = 32000, $ = (id) => document.getElementById(id);
+const S = { recs: [], sel: null, win: 0, cache: null, bp: null, busy: false, user: false, nid: 1 };
+const fmt = (v, d = 1) => (v == null || isNaN(v) ? "—" : v.toFixed(d));
+const sgn = (v) => (v == null || isNaN(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2));
+const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const CORAL = hex("#ff6b5a"), SAND = hex("#e9c46a"), AQUA = hex("#2ed3b7");
+function hcol(v) {
+  if (v == null || isNaN(v)) return "#2a4a5a";
+  const t = Math.max(0, Math.min(1, (v + 2) / 3.6)), c = t < 0.5 ? lerp(CORAL, SAND, t * 2) : lerp(SAND, AQUA, (t - 0.5) * 2);
+  return `rgb(${c})`;
+}
+const LUT = (() => {
+  const st = [[0, "#021821"], [0.22, "#14365e"], [0.45, "#6b2f86"], [0.7, "#e6505d"], [0.88, "#f8a65b"], [1, "#fdf0b0"]].map(([p, h]) => [p, hex(h)]);
+  return Array.from({ length: 256 }, (_, i) => { const t = i / 255; let k = 0; while (k < st.length - 2 && t > st[k + 1][0]) k++; const [p0, c0] = st[k], [p1, c1] = st[k + 1]; return lerp(c0, c1, (t - p0) / (p1 - p0)); });
+})();
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/* ---------- decoding ---------- */
+async function resample(x, sr) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(x.length * SR / sr), SR), b = ctx.createBuffer(1, x.length, sr);
+  b.copyToChannel(x, 0); const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start();
+  return (await ctx.startRendering()).getChannelData(0).slice();
+}
+async function decode(buf) {
+  try {
+    const w = L.parseWav(buf);
+    return { x: w.sr === SR ? w.x : await resample(w.x, w.sr), stamp: w.stamp, srIn: w.sr };
+  } catch (e) {
+    const ab = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf.slice(0));
+    const x = new Float32Array(ab.length);
+    for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += d[i] / ab.numberOfChannels; }
+    return { x, stamp: null, srIn: ab.sampleRate };
+  }
+}
+async function audioOf(rec) {
+  if (S.cache && S.cache.id === rec.id) return S.cache.x;
+  const buf = rec.buf ? rec.buf.slice(0) : await rec.file.arrayBuffer();
+  const { x } = await decode(buf); S.cache = { id: rec.id, x }; return x;
+}
+
+/* ---------- adding + analysing ---------- */
+function addSamples() {
+  for (const s of SAMPLES) {
+    const bin = atob(s.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    S.recs.push({ id: S.nid++, name: s.name, buf: u.buffer, sample: true, status: "queued" });
+  }
+}
+function addFiles(files) {
+  const list = [...files].filter((f) => /\.(wav|mp3|flac|ogg|m4a|aac)$/i.test(f.name) || (f.type || "").startsWith("audio"));
+  if (!list.length) return;
+  if (!S.user) { S.user = true; S.recs = S.recs.filter((r) => !r.sample); S.sel = null; S.cache = null; resetBp(); }
+  for (const f of list) S.recs.push({ id: S.nid++, name: f.name, file: f, status: "queued" });
+  render(); run();
+}
+async function run() {
+  if (S.busy) return; S.busy = true;
+  for (;;) {
+    const rec = S.recs.find((r) => r.status === "queued"); if (!rec) break;
+    rec.status = "reading"; rec.prog = 0; render();
+    try {
+      const buf = rec.buf ? rec.buf.slice(0) : await rec.file.arrayBuffer();
+      const { x, stamp, srIn } = await decode(buf);
+      rec.dur = x.length / SR; rec.stamp = stamp; rec.srIn = srIn;
+      if (x.length < 10 * SR) throw new Error("shorter than 10 seconds");
+      S.cache = { id: rec.id, x }; rec.status = "analysing";
+      let last = 0;
+      rec.wins = await L.analyzeRecording(x, SR, MODEL, async (p) => { rec.prog = p; if (performance.now() - last > 120) { last = performance.now(); paintRow(rec); await tick(); } });
+      rec.sum = L.summarize(rec.wins); rec.status = "done";
+      if (S.sel == null) { S.sel = rec.id; S.win = bestWin(rec); }
+    } catch (e) { rec.status = "error"; rec.err = e.message || String(e); }
+    if (S.recs.includes(rec)) render();
+    await tick();
+  }
+  S.busy = false; render();
+  if (!S.user && !S.bp && S.recs.some((r) => r.status === "done")) build();
+}
+const bestWin = (rec) => rec.wins.reduce((b, w, i) => (w.RAHI > rec.wins[b].RAHI ? i : b), 0);
+
+/* ---------- rendering ---------- */
+function siteGuess(p) { return p >= 0.5 ? ["goat", p] : ["myora", 1 - p]; }
+function paintRow(rec) {
+  const el = document.querySelector(`.row[data-id="${rec.id}"] .bar i`);
+  if (el) el.style.width = Math.round((rec.prog || 0) * 100) + "%";
+}
+function rowHTML(rec) {
+  const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = rec.name;
+  const b = document.createElement("button"); b.className = "row" + (rec.id === S.sel ? " sel" : ""); b.dataset.id = rec.id;
+  b.appendChild(nm);
+  const hv = document.createElement("span"); hv.className = "hv"; b.appendChild(hv);
+  const sub = document.createElement("span"); sub.className = "sub"; b.appendChild(sub);
+  if (rec.status === "done") {
+    hv.textContent = sgn(rec.sum.RAHI); hv.style.color = hcol(rec.sum.RAHI);
+    const [site, c] = siteGuess(rec.sum.p_goat);
+    sub.textContent = `${mmss(rec.dur)} · ${rec.wins.length} clip${rec.wins.length === 1 ? "" : "s"} · sounds like ${site} (${Math.round(c * 100)}%)`;
+    const mini = document.createElement("span"); mini.className = "mini";
+    for (const w of rec.wins) { const i = document.createElement("i"); i.style.background = w.clean ? hcol(w.RAHI) : "#2a4a5a"; mini.appendChild(i); }
+    b.appendChild(mini);
+  } else if (rec.status === "error") { sub.textContent = "Couldn't analyse: " + rec.err; sub.style.color = "var(--coral)"; }
+  else {
+    sub.textContent = rec.status === "queued" ? "Waiting…" : rec.status === "reading" ? "Reading file…" : "Analysing…";
+    const bar = document.createElement("span"); bar.className = "bar"; bar.innerHTML = "<i></i>"; b.appendChild(bar);
+  }
+  b.onclick = () => { if (rec.status !== "done") return; S.sel = rec.id; S.win = bestWin(rec); stop(); render(); };
+  return b;
+}
+function render() {
+  const list = $("list"); list.replaceChildren(...S.recs.map(rowHTML)); S.recs.forEach(paintRow);
+  if (!S.recs.length) { const d = document.createElement("p"); d.className = "empty"; d.textContent = "No recordings yet. Add .wav files to begin."; list.appendChild(d); }
+  $("lnote").textContent = S.recs.some((r) => r.sample) ? "Sample clips from the project dataset (10 s each). Your own files replace them." : "";
+  const done = S.recs.filter((r) => r.status === "done"), wins = done.flatMap((r) => r.wins);
+  $("s1").textContent = done.length ? `${done.length} file${done.length > 1 ? "s" : ""} · ${(done.reduce((a, r) => a + r.dur, 0) / 60).toFixed(1)} min` : "—";
+  $("s2").textContent = wins.length ? `${Math.round(wins.reduce((a, w) => a + w.snap_rate * 10, 0)).toLocaleString()} snaps · ${wins.reduce((a, w) => a + w.fish_calls, 0)} fish` : "—";
+  $("s3").textContent = wins.length ? `health ${sgn(L.median(wins.map((w) => w.RAHI)))}` : "—";
+  $("s4").textContent = S.bp ? `${S.bp.x.length / SR | 0} s loop, ${sgn(S.bp.health)}` : wins.length ? "ready" : "—";
+  $("csv").hidden = !wins.length; $("build").disabled = !wins.length || S.busy;
+  renderPicture();
+}
+function renderPicture() {
+  const rec = S.recs.find((r) => r.id === S.sel && r.status === "done");
+  $("play").disabled = !rec;
+  if (!rec) { $("ph").textContent = "No recording selected"; $("pstamp").textContent = ""; ["rH", "rS", "rN", "rF", "rX"].forEach((k) => ($(k).textContent = "—")); $("tl").replaceChildren(); $("winfo").textContent = ""; drawSpec($("spec"), null); return; }
+  $("ph").textContent = rec.name; $("pstamp").textContent = rec.stamp ? "Recorded " + rec.stamp : rec.srIn && rec.srIn !== SR ? `Converted from ${rec.srIn} Hz` : "";
+  const s = rec.sum, [site, c] = siteGuess(s.p_goat);
+  $("rH").textContent = sgn(s.RAHI); $("rH").style.color = hcol(s.RAHI);
+  { const sm = document.createElement("small"); sm.textContent = Math.round(c * 100) + "%"; $("rS").replaceChildren(site, sm); } $("rN").textContent = fmt(s.snap_rate, 0);
+  $("rF").textContent = fmt(s.fish_per_min); $("rX").textContent = fmt(s.noise_pct, 0) + "%";
+  const tl = $("tl");
+  tl.replaceChildren(...rec.wins.map((w, i) => {
+    const b = document.createElement("button"); b.className = "cell" + (w.clean ? "" : " flag") + (i === S.win ? " sel" : "");
+    b.style.background = hcol(w.RAHI); b.setAttribute("aria-label", `Clip ${i + 1}, ${mmss(w.t0)}, health ${sgn(w.RAHI)}`);
+    b.onclick = () => { S.win = i; stop(); renderPicture(); }; return b;
+  }));
+  const w = rec.wins[S.win], why = [w.flag_tonal && "machine tone", w.flag_flow && "water/handling rumble", w.flag_clip && "distortion"].filter(Boolean);
+  $("winfo").textContent = `Clip ${S.win + 1} of ${rec.wins.length} · ${mmss(w.t0)}–${mmss(w.t0 + 10)} · health ${sgn(w.RAHI)} · ${w.snap_rate.toFixed(0)} snaps/s · ${w.fish_calls} fish call${w.fish_calls === 1 ? "" : "s"} · ${why.length ? "flagged: " + why.join(", ") : "clean"}`;
+  showClip(rec, S.win);
+}
+let clipToken = 0;
+async function showClip(rec, wi) {
+  const tok = ++clipToken, x = await audioOf(rec); if (tok !== clipToken) return;
+  const w = rec.wins[wi]; S.clip = { x: x.subarray(Math.round(w.t0 * SR), Math.round(w.t0 * SR) + 10 * SR), fish: w.fish };
+  drawSpec($("spec"), S.clip.x, S.clip.fish);
+}
+
+/* ---------- spectrogram ---------- */
+function drawSpec(cv, x, fish) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!x) return;
+  const low = cv.id === "spec" && $("band").value === "low", fmax = low ? 2000 : 16000, nper = low ? 4096 : 1024, hop = low ? 512 : 256;
+  const P = L.stftPower(x, nper, hop), nb = Math.round(fmax / (SR / nper)), T = P.length;
+  const db = new Float32Array(T * nb); for (let t = 0; t < T; t++) for (let k = 0; k < nb; k++) db[t * nb + k] = 10 * Math.log10(P[t][k] + 1e-20);
+  const smp = Array.from({ length: 4000 }, (_, i) => db[(i * 7919) % db.length]).sort((a, b) => a - b);
+  const lo = smp[Math.floor(smp.length * 0.05)], hi = smp[Math.floor(smp.length * 0.995)];
+  const off = document.createElement("canvas"); off.width = T; off.height = nb; const og = off.getContext("2d"), im = og.createImageData(T, nb);
+  for (let t = 0; t < T; t++) for (let k = 0; k < nb; k++) {
+    const v = Math.max(0, Math.min(255, Math.round(((db[t * nb + k] - lo) / (hi - lo)) * 255))), c = LUT[v], p = ((nb - 1 - k) * T + t) * 4;
+    im.data[p] = c[0]; im.data[p + 1] = c[1]; im.data[p + 2] = c[2]; im.data[p + 3] = 255;
+  }
+  og.putImageData(im, 0, 0);
+  const m = { l: 40, r: 8, t: 8, b: 22 }, pw = W - m.l - m.r, phh = H - m.t - m.b;
+  g.imageSmoothingEnabled = true; g.drawImage(off, m.l, m.t, pw, phh);
+  g.fillStyle = "#93b7c3"; g.font = "12px Inter, sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+  const step = low ? 500 : 4000;
+  for (let f = 0; f <= fmax; f += step) { const y = m.t + phh * (1 - f / fmax); g.fillText(low ? f + "" : f / 1000 + "k", m.l - 6, Math.min(H - m.b - 4, Math.max(m.t + 6, y))); }
+    g.textBaseline = "top"; g.textAlign = "center"; const dur = x.length / SR, ts = W < 520 ? 5 : 2;
+  for (let s = 0; s <= dur + 1e-6; s += ts) g.fillText(s + " s", Math.min(W - 16, m.l + pw * s / dur), H - m.b + 5);
+  if (fish) {
+    g.strokeStyle = "#2ed3b7"; g.lineWidth = 1.5;
+    for (const e of fish) {
+      const x0 = m.l + pw * e.t / dur, x1 = m.l + pw * (e.t + e.dur) / dur, fc = Math.min(fmax, e.peakHz), half = low ? 150 : 400;
+      const y0 = m.t + phh * (1 - Math.min(fmax, fc + half) / fmax), y1 = m.t + phh * (1 - Math.max(0, fc - half) / fmax);
+      g.strokeRect(x0 - 2, y0, Math.max(6, x1 - x0) + 4, Math.max(8, y1 - y0));
+    }
+  }
+  cv._geo = { m, pw };
+}
+const ro = new ResizeObserver(() => { if (S.clip) drawSpec($("spec"), S.clip.x, S.clip.fish); if (S.bp) drawSpec($("bspec"), S.bp.x.subarray(0, 10 * SR)); });
+ro.observe($("fig"));
+$("band").onchange = () => S.clip && drawSpec($("spec"), S.clip.x, S.clip.fish);
+
+/* ---------- playback ---------- */
+let actx = null, node = null, raf = 0;
+function stop() { if (node) { try { node.stop(); } catch (e) {} node = null; } cancelAnimationFrame(raf); $("phd").style.opacity = 0; $("play").textContent = "Play clip"; }
+$("play").onclick = async () => {
+  if (node) return stop(); if (!S.clip) return;
+  try {
+    actx = actx || new AudioContext(); await actx.resume();
+    const b = actx.createBuffer(1, S.clip.x.length, SR); b.copyToChannel(Float32Array.from(S.clip.x), 0);
+    let pk = 0; for (const v of S.clip.x) pk = Math.max(pk, Math.abs(v));
+    const gn = actx.createGain(); gn.gain.value = 0.85 / (pk || 1);
+    node = actx.createBufferSource(); node.buffer = b; node.connect(gn).connect(actx.destination);
+    const t0 = actx.currentTime; node.start(); node.onended = stop; $("play").textContent = "Stop";
+    const ph = $("phd"), geo = $("spec")._geo; ph.style.opacity = 0.8;
+    const loop = () => { const p = (actx.currentTime - t0) / 10; if (p > 1 || !node) return; ph.style.left = geo.m.l + geo.pw * p + "px"; raf = requestAnimationFrame(loop); };
+    loop();
+  } catch (e) { $("winfo").textContent = "Audio playback isn't available here."; }
+};
+
+/* ---------- blueprint ---------- */
+function resetBp() { S.bp = null; $("cmp").replaceChildren(); $("aud").hidden = true; $("dl").hidden = true; $("bsrc").textContent = ""; $("bmsg").textContent = ""; $("dlmsg").textContent = ""; drawSpec($("bspec"), null); }
+async function build() {
+  const n = +$("nclip").value, typical = MODEL.bench.typical, per = {};
+  const pool = S.recs.filter((r) => r.status === "done").flatMap((r) => r.wins.map((w) => ({ r, w })))
+    .filter((p) => p.w.clean && p.w.RAHI > typical).sort((a, b) => b.w.RAHI - a.w.RAHI)
+    .filter((p) => (per[p.r.id] = (per[p.r.id] || 0) + 1) <= 3).slice(0, n);
+  if (!pool.length) { resetBp(); $("bmsg").textContent = "No clean clip scores above a typical clip, so there's nothing healthy enough to build from."; return; }
+  $("build").disabled = true; $("bmsg").textContent = `Building from ${pool.length} clip${pool.length > 1 ? "s" : ""}…`; await tick();
+  try {
+    const segs = [];
+    for (const r of [...new Set(pool.map((p) => p.r))]) { const x = await audioOf(r); for (const p of pool.filter((q) => q.r === r)) p.seg = x.slice(Math.round(p.w.t0 * SR), Math.round(p.w.t0 * SR) + 10 * SR); }
+    for (const p of pool) segs.push(p.seg);
+    await tick();
+    const bp = L.buildBlueprint(segs, SR, 1), sc = await L.analyzeRecording(bp.x, SR, MODEL);
+    bp.health = L.median(sc.map((w) => w.bio)); bp.pool = pool.map((p) => ({ file: p.r.name, start_s: p.w.t0, health: +p.w.RAHI.toFixed(2) }));
+    S.bp = bp; $("bmsg").textContent = "";
+    const rows = [["Worst 10% (zombie)", MODEL.bench.zombie], ["Typical clip", typical], ["This loop", bp.health]];
+    $("cmp").replaceChildren(...rows.map(([lab, v]) => {
+      const r = document.createElement("div"); r.className = "r";
+      const a = document.createElement("span"); a.textContent = lab;
+      const t = document.createElement("span"); t.className = "t"; const z0 = 2 / 4 * 100, vx = Math.max(0, Math.min(100, (v + 2) / 4 * 100));
+      const i = document.createElement("i"); i.style.left = Math.min(z0, vx) + "%"; i.style.width = Math.abs(vx - z0) + "%"; i.style.background = hcol(v);
+      const z = document.createElement("span"); z.className = "z"; z.style.left = z0 + "%"; t.append(i, z);
+      const vv = document.createElement("span"); vv.className = "v"; vv.textContent = sgn(v); vv.style.color = hcol(v);
+      r.append(a, t, vv); return r;
+    }));
+    const wav = L.encodeWav16(bp.x, SR); bp.wav = wav;
+    const aud = $("aud"); if (aud.src) URL.revokeObjectURL(aud.src); aud.src = URL.createObjectURL(new Blob([wav], { type: "audio/wav" })); aud.hidden = false;
+    $("dl").hidden = !dlApi; drawSpec($("bspec"), bp.x.subarray(0, 10 * SR));
+    const files = [...new Set(bp.pool.map((p) => p.file))];
+    $("bsrc").textContent = `${(bp.x.length / SR).toFixed(0)}-second loop from ${bp.pool.length} clips in ${files.length} recording${files.length > 1 ? "s" : ""}: ${files.join(", ")}.`;
+  } catch (e) { $("bmsg").textContent = "Couldn't build the loop: " + (e.message || e); }
+  render();
+}
+$("build").onclick = build;
+
+/* ---------- downloads ---------- */
+let dlApi = null;
+const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function crc32(u) { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data instanceof Uint8Array ? f.data : typeof f.data === "string" ? enc.encode(f.data) : new Uint8Array(f.data), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); [[0, 0x04034b50, 4], [4, 20, 2], [8, 0, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2]].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+    const c = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [42, off, 4]].forEach(([o, v, s]) => (s === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true)));
+    parts.push(new Uint8Array(h.buffer), name, data); cd.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+  }
+  const cdSize = cd.reduce((a, p) => a + p.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+async function save(filename, data, msgEl) {
+  try { await dlApi.save({ filename, data }); msgEl.textContent = "Saved."; }
+  catch (e) { msgEl.textContent = e && e.code === "declined" ? "" : "Couldn't save the file here."; }
+}
+$("dl").onclick = () => {
+  const b = S.bp; if (!b) return;
+  const report = { loop_seconds: b.x.length / SR, health_index: +b.health.toFixed(2), typical_clip: MODEL.bench.typical, zombie_clips: MODEL.bench.zombie, clips: b.pool, made_with: "Leviathan Console" };
+  save("leviathan_blueprint.zip", zip([{ name: "leviathan_blueprint.wav", data: b.wav }, { name: "blueprint_report.json", data: JSON.stringify(report, null, 1) }]), $("dlmsg"));
+};
+$("csv").onclick = () => {
+  const head = ["file", "clip", "start_s", "health_index", "snaps_per_s", "fish_calls", "ACI", "snap_band_dBFS", "machine_tone", "rumble", "clean", "p_goat"];
+  const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
+  const lines = [head.join(",")];
+  for (const r of S.recs.filter((r) => r.status === "done")) for (const w of r.wins) lines.push([r.name, w.win + 1, w.t0, w.RAHI.toFixed(3), w.snap_rate, w.fish_calls, w.ACI.toFixed(1), w.L_snap.toFixed(2), w.flag_tonal, w.flag_flow, w.clean, w.p_goat.toFixed(3)].map(q).join(","));
+  save("leviathan_results.csv", lines.join("\n"), $("lnote"));
+};
+(async () => { try { dlApi = await window.claude?.use?.("downloads"); } catch (e) { dlApi = null; } if (!dlApi) $("csv").style.display = "none"; else $("csv").style.display = ""; if (S.bp) $("dl").hidden = false; })();
+
+/* ---------- wiring ---------- */
+$("add").onclick = () => $("fi").click();
+$("fi").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+$("clear").onclick = () => { stop(); S.recs = []; S.sel = null; S.cache = null; S.clip = null; S.user = true; resetBp(); render(); };
+const dz = $("drop");
+addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) dz.classList.remove("over"); });
+addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); addFiles(e.dataTransfer.files); });
+$("nclip").onchange = () => { if (S.bp) build(); };
+addSamples(); render(); run();
+}
+</script>
+</body>
+</html>
