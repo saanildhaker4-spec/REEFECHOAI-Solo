@@ -70,6 +70,27 @@ def test_half_written_input_is_detected():                # incident: the comput
     assert L.verify_inputs(t) == ["in.csv"]
 
 
+def test_delivery_metadata_is_not_a_change():             # incident: copies on the computer gained a C2PA chunk
+    import struct, wave, verify_copy
+    d = tempfile.mkdtemp(); src, dst = os.path.join(d, "src"), os.path.join(d, "dst")
+    os.makedirs(src); os.makedirs(dst)
+    with wave.open(os.path.join(src, "loop.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(np.clip(reef_like(1, 7) * 20000, -32768, 32767).astype("<i2").tobytes())
+    open(os.path.join(src, "note.md"), "w").write("health +0.58\n")
+    man = verify_copy.manifest(src, ["."])
+    b = open(os.path.join(src, "loop.wav"), "rb").read(); extra = b"C2PA" + struct.pack("<I", 6) + b"jumbf!"
+    open(os.path.join(dst, "loop.wav"), "wb").write(b[:4] + struct.pack("<I", len(b) - 8 + len(extra)) + b[8:] + extra)
+    open(os.path.join(dst, "note.md"), "w").write("health +0.58\n")
+    r = verify_copy.check(dst, man)
+    assert r["ok"] and r["same_content_metadata_added"] == {"loop.wav": ["C2PA"]}
+    c = bytearray(open(os.path.join(dst, "loop.wav"), "rb").read()); c[1000] ^= 1   # one sample changed
+    open(os.path.join(dst, "loop.wav"), "wb").write(bytes(c))
+    open(os.path.join(dst, "note.md"), "w").write("health +0.59\n")                # one figure changed
+    r = verify_copy.check(dst, man)
+    assert not r["ok"] and sorted(r["changed"]) == ["loop.wav", "note.md"]
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

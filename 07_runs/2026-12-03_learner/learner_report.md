@@ -25,24 +25,33 @@ Both benchmarks are frozen: cases may be added, never removed.
 - `learner.py` promotes them automatically at the end of the next run. That needs no wrong decision in that run's shadow and all regression tests passing.
 
 ## 4 · Regression tests (`06_agents/tests/test_regressions.py`)
-7 tests added, 7 passing:
+8 tests added, 8 passing:
 - a trimmed copy is caught;
 - unrelated recordings are not copies;
 - an overlapping pair is never both included;
 - an overlapping test set is refused;
 - the snap-leak rule is relative to random windows;
 - local paths are redacted before publishing;
-- half-written input is detected.
+- half-written input is detected;
+- metadata added on delivery is not a change, but a changed sample is.
 
 ## 5 · Lessons and experiments
-- Lessons L1–L8 added to `06_agents/lessons.md`.
+- Lessons L1–L9 added to `06_agents/lessons.md`.
 - Experiments E1–E3 queued in `06_agents/experiments.json`. All three are waiting on people:
   - expert labels for fish calls;
   - a speaker fleet and permit limits for the field comparison;
   - a device registry.
 
-## 6 · Code changed after the run
-The Learner changed `integrity.py`, `verifier.py` and `reporter.py`, and added `learner.py`, `registry.json` and `tests/`.
+## 6 · Delivery check
+The Learner compared the run record on the computer with the ledger.
+- **Identical:** 22 of the 26 published files match byte for byte.
+- **Same content, plus a chunk:** 3 media files (`blueprint_loop.wav` and both spot-check PNGs) have identical samples and pixels, but each gained a 5.8 KB content-credentials (C2PA) chunk on delivery.
+- **Missing:** the run's `ledger.jsonl` had not reached the computer. It has now been sent.
+
+New check: `verify_copy.py` runs after every delivery against `delivery_manifest.json` (lesson L9). The result of this delivery's check is the last entry in this folder's `ledger.jsonl`.
+
+## 7 · Code changed after the run
+The Learner changed `integrity.py`, `verifier.py` and `reporter.py`, and added `learner.py`, `verify_copy.py`, `registry.json` and `tests/`.
 - **Outputs:** `2026-12-03_full-run`'s outputs were made with the agents at commit `5e94509`. To reproduce them exactly, use that commit.
 - **Champions:** behave the same as before; the replay shows this.
 - **Challengers:** run only in shadow until promoted.

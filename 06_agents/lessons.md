@@ -60,3 +60,12 @@ The gate passed (limit 25% clearly false), but fish counts are probably somewhat
 **What happened:** A copy to the project folder was cut off when the computer went offline, which left files half-written.
 **Rule now:** Before using an input, every agent re-checks its sha256 against the ticket. A mismatch sends the ticket back instead of using the file.
 **Enforced by:** `Ledger.verify_inputs`; regression test *half-written input is detected*.
+
+### L9 · Reporter · run 2026-12-03_full-run, found by the Learner's review
+**What happened:** On the computer, three media files in the run record did not match their ledger checksums: `blueprint_loop.wav` and the two spot-check PNGs. Each was 5.8 KB larger because it had gained a content-credentials (C2PA) chunk. The samples and pixels are identical, and the copies on GitHub match the ledger exactly. The run's `ledger.jsonl` had not reached the computer at all, because it was finished after the last delivery.
+**Rule now:** After every delivery, the Reporter checks the copy against a manifest:
+- text and data files must match byte for byte;
+- WAV and PNG files must match by their samples or pixels.
+
+A chunk a copy has gained is reported and never removed. A missing or changed file is re-sent and checked again. The ledger is delivered last, after the run closes, and is checked like every other file.
+**Enforced by:** `verify_copy.py`; regression test *metadata added on delivery is not a change*. The check only adds safety and changes no decision, so it went live at once, like a new test.
