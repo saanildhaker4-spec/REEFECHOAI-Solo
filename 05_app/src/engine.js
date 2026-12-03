@@ -259,21 +259,18 @@
       const z = (v, ref) => (v - ref.med) / (ref.mad + 1e-9), R = model.rahi_ref;
       r.bio = (z(Math.log1p(r.snap_rate), R.snap) + z(Math.log1p(r.fish_calls), R.fish) + z(r.ACI, R.aci)) / 3;
       r.RAHI = r.bio - 0.5 * r.flag_tonal - 0.5 * r.flag_flow;
-      r.p_goat = classify(r, model);
+      r.type = soundscapeType(r, model);
     }
     return r;
   }
 
-  function classify(r, model) {
-    const m = r.bands.reduce((a, b) => a + b, 0) / r.bands.length;
-    let h = [...r.bands.map((v) => v - m), r.snap_rate, r.snap_snr_db, r.fish_calls, r.ACI, r.Hf, r.Ht, r.ADI, r.fish_minus_snap]
-      .map((v, i) => (v - model.scaler.mean[i]) / model.scaler.scale[i]);
-    for (let l = 0; l < model.W.length; l++) {
-      const W = model.W[l], b = model.b[l], out = new Array(b.length).fill(0);
-      for (let j = 0; j < b.length; j++) { let s = b[j]; for (let i = 0; i < h.length; i++) s += h[i] * W[i][j]; out[j] = s; }
-      h = l < model.W.length - 1 ? out.map((v) => Math.max(0, v)) : out.map((v) => 1 / (1 + Math.exp(-v)));
-    }
-    return h[0];
+  /* soundscape type: nearest k-means centre in standardised feature space */
+  function soundscapeType(r, model) {
+    const T = model.types, v = [Math.log1p(r.snap_rate), r.snap_snr_db, Math.log1p(r.fish_calls), r.ACI, r.Hf, r.Ht, r.fish_minus_snap, r.flow_minus_fish]
+      .map((x, i) => (x - T.mean[i]) / T.scale[i]);
+    let best = 0, bd = Infinity;
+    T.centers.forEach((c, k) => { let d = 0; for (let i = 0; i < c.length; i++) d += (v[i] - c[i]) ** 2; if (d < bd) { bd = d; best = k; } });
+    return T.names[best];
   }
 
   /* analyse a whole recording window by window; onProgress(fraction) may return a promise to yield */
@@ -287,13 +284,17 @@
     return wins;
   }
 
+  function typeShares(wins) {
+    const c = {}; for (const w of wins) if (w.type) c[w.type] = (c[w.type] || 0) + 1;
+    return Object.entries(c).map(([type, n]) => ({ type, share: n / wins.length })).sort((a, b) => b.share - a.share);
+  }
   function summarize(wins) {
     const med = (k) => median(wins.map((w) => w[k]));
     const mean = (k) => wins.reduce((a, w) => a + Number(w[k]), 0) / Math.max(1, wins.length);
     return {
       windows: wins.length, RAHI: med("RAHI"), snap_rate: med("snap_rate"), fish_per_min: mean("fish_calls") * 6,
       ACI: med("ACI"), snap_band_dB: med("L_snap"), noise_pct: 100 * (1 - mean("clean")),
-      tonal_pct: 100 * mean("flag_tonal"), flow_pct: 100 * mean("flag_flow"), p_goat: mean("p_goat"),
+      tonal_pct: 100 * mean("flag_tonal"), flow_pct: 100 * mean("flag_flow"), types: typeShares(wins),
     };
   }
 
@@ -324,6 +325,6 @@
     return { x: Float32Array.from(acc, (v) => (v / (pk + 1e-12)) * 0.89), sr };
   }
 
-  const api = { WIN_S, SR, LOG_BANDS, parseWav, encodeWav16, stftPower, powerSpectrum, analyzeWindow, analyzeRecording, summarize, classify, buildBlueprint, median, sosfilt, butter4 };
+  const api = { WIN_S, SR, LOG_BANDS, parseWav, encodeWav16, stftPower, powerSpectrum, analyzeWindow, analyzeRecording, summarize, soundscapeType, buildBlueprint, median, sosfilt, butter4 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Leviathan = api;
 })(typeof window !== "undefined" ? window : globalThis);

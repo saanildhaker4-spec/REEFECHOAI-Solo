@@ -28,10 +28,11 @@ say(f"  noise flags: {int(df.flag_tonal.sum())} machine-tone clips, {int(df.flag
 
 say("STAGE 3  SCORE")
 m = lp.model(df, out)
-best = m["results"]["MLP_neural_net | gain_invariant_spectrum+indices"]
-say(f"  neural net (loudness removed): {best['window_acc']*100:.1f}% of clips, {best['recording_acc']*100:.1f}% of recordings")
-for site, g in df.groupby("site"):
-    say(f"  {site:6s} health index {g.RAHI.median():+.2f} | {g.snap_rate.median():.0f} snaps/s | {g.fish_calls.mean()*6:.1f} fish calls/min")
+lp.recording_summary(df, files).round(3).to_csv(lp.out_path(out, "recording_summary.csv"), index=False)
+say(f"  soundscape types (k-means, silhouette {m['silhouette']:.2f}):")
+for t in m["types"]:
+    say(f"    {t['type']:16s} {t['share_pct']:5.1f}% of clips | health {t['health']:+.2f} | {t['snap_rate']:.0f} snaps/s | {t['fish_calls_per_min']:.1f} fish calls/min")
+say(f"  overall health index {df.RAHI.median():+.2f} (median clip)")
 
 say("STAGE 4  BLUEPRINT")
 path, rep = bp.build(data, out, 12)

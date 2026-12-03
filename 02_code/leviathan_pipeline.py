@@ -5,8 +5,8 @@ Stage 1 CAPTURE  : load PAM hydrophone recordings (BWF .WAV, 32 kHz float)
 Stage 2 ANALYZE  : window the audio, extract eco-acoustic features, detect
                    biological events (snapping shrimp, fish calls) and
                    anthropogenic noise (tonal machinery, low-freq flow/handling),
-                   score reef "acoustic health", and train ML models that
-                   tell sites apart from their soundscape alone.
+                   score reef "acoustic health", and sort clips into soundscape
+                   types with unsupervised machine learning (k-means).
 Stage 3 BLUEPRINT: (see blueprint.py) assemble a cleaned, loopable
                    "healthy reef" playback soundscape for RAPS.
 
@@ -54,9 +54,11 @@ def out_path(out_dir, name):
     return os.path.join(d, name)
 
 def list_recordings(data_dir):
-    """All WAVs under data_dir (any sub-folder). Recording id = first two parts
-    of the name (e.g. goat_01 from goat_01_20251106_1120.wav); site = first part."""
-    paths = sorted(glob.glob(os.path.join(data_dir, "**", "*.[Ww][Aa][Vv]"), recursive=True))
+    """All WAVs under data_dir, in any sub-folder except ones starting with "_"
+    (e.g. _excluded). Recording id = first two parts of the name
+    (rec_01 from rec_01_20251106_0939.wav)."""
+    paths = sorted(p for p in glob.glob(os.path.join(data_dir, "**", "*.[Ww][Aa][Vv]"), recursive=True)
+                   if not any(part.startswith("_") for part in os.path.relpath(p, data_dir).split(os.sep)[:-1]))
     return {"_".join(os.path.splitext(os.path.basename(p))[0].split("_")[:2]): p for p in paths}   # 24 log-spaced bands, 50 Hz - 15 kHz
 
 
@@ -160,14 +162,13 @@ def band_levels(f, P):
 def analyze(data_dir, out_dir):
     rows, events, tonal_log, files = [], [], [], []
     for name, path in list_recordings(data_dir).items():
-        site = name.split("_")[0]
         sr, x = wavfile.read(path, mmap=True)
         x = np.asarray(x, dtype=np.float32)
         if x.ndim > 1:
             x = x.mean(1)
         n = int(WIN_S * sr)
         stamp = read_bwf_time(path)
-        files.append(dict(file=name, site=site, path=os.path.relpath(path, data_dir), start=stamp, duration_s=len(x) / sr,
+        files.append(dict(file=name, path=os.path.relpath(path, data_dir), start=stamp, duration_s=len(x) / sr,
                           peak=float(np.abs(x).max())))
         for w, i0 in enumerate(range(0, len(x) - n + 1, n)):
             seg = x[i0:i0 + n]
@@ -180,7 +181,7 @@ def analyze(data_dir, out_dir):
             psd = P.mean(1)
             def lvl(a, b): return 10 * np.log10(psd[(f >= a) & (f < b)].sum() + 1e-20)
             L_flow, L_fish, L_snap = lvl(10, 80), lvl(80, 1000), lvl(2000, 8000)
-            r = dict(file=name, site=site, win=w, t0=i0 / sr,
+            r = dict(file=name, win=w, t0=i0 / sr,
                      snap_rate=len(pk) / WIN_S,
                      snap_snr_db=float(np.median(amps)) if len(amps) else 0.0,
                      fish_calls=len(fish),
@@ -193,9 +194,9 @@ def analyze(data_dir, out_dir):
                 r[f"b{k:02d}"] = v
             rows.append(r)
             for (te, d, fp, z) in fish:
-                events.append(dict(file=name, site=site, t=i0 / sr + te, dur=d, peak_hz=fp, snr_db=z))
+                events.append(dict(file=name, t=i0 / sr + te, dur=d, peak_hz=fp, snr_db=z))
             if tones:
-                tonal_log.append(dict(file=name, site=site, t0=i0 / sr, freqs_hz=[round(v) for v in tones]))
+                tonal_log.append(dict(file=name, t0=i0 / sr, freqs_hz=[round(v) for v in tones]))
         print(f"  {name}: {len(x)/sr:6.1f}s analyzed", flush=True)
 
     df = pd.DataFrame(rows)
@@ -222,49 +223,78 @@ def analyze(data_dir, out_dir):
     return df, pd.DataFrame(events), pd.DataFrame(files)
 
 
-def model(df, out_dir):
-    """Neural-network + forest classifiers: can the soundscape alone identify the
-    site? Leave-one-recording-out CV (GroupKFold by file) prevents leakage between
-    windows of the same recording. Run twice: raw band levels, and
-    level-normalised (each window's bands minus its mean) to show the result is
-    not just a recorder-gain difference."""
-    from sklearn.model_selection import GroupKFold, cross_val_predict
-    from sklearn.neural_network import MLPClassifier
-    from sklearn.ensemble import RandomForestClassifier
-    from sklearn.pipeline import make_pipeline
+TYPE_FEATURES = ["log_snap_rate", "snap_snr_db", "log_fish_calls", "ACI", "Hf", "Ht", "fish_minus_snap", "flow_minus_fish"]
+TYPE_INFO = {
+    "Snapping chorus": "dense, clean snapping-shrimp chorus with high acoustic complexity",
+    "Fish-active": "the most fish calls and more low-frequency sound relative to the snapping",
+    "Sparse snapping": "noticeably fewer shrimp snaps than usual",
+    "Rumble-masked": "water-flow or handling rumble sits over the reef sound",
+}
+
+
+def type_features(df):
+    return pd.DataFrame({"log_snap_rate": np.log1p(df.snap_rate), "snap_snr_db": df.snap_snr_db,
+                         "log_fish_calls": np.log1p(df.fish_calls), "ACI": df.ACI, "Hf": df.Hf, "Ht": df.Ht,
+                         "fish_minus_snap": df.fish_minus_snap, "flow_minus_fish": df.flow_minus_fish})[TYPE_FEATURES]
+
+
+def model(df, out_dir, k=4):
+    """Unsupervised soundscape typing. With no labels, k-means (k=4) groups the
+    10-s clips by how they sound, using gain-robust features. Each group is named
+    from its centre: the one with the most rumble is "Rumble-masked"; of the rest,
+    the one with the most fish calls is "Fish-active", the one with the fewest
+    snaps is "Sparse snapping", and the last is "Snapping chorus". The silhouette
+    score reports how distinct the groups are (reef sound varies continuously, so
+    expect overlap)."""
     from sklearn.preprocessing import StandardScaler
-    from sklearn.metrics import accuracy_score, balanced_accuracy_score
+    from sklearn.cluster import KMeans
+    from sklearn.metrics import silhouette_score
     from sklearn.decomposition import PCA
 
-    bcols = [c for c in df.columns if c.startswith("b") and c[1:].isdigit()]
-    y = (df.site == df.site.unique()[0]).astype(int).values
-    groups = df.file.values
-    B = df[bcols].values
-    Bn = B - B.mean(1, keepdims=True)
-    idx = df[["snap_rate", "snap_snr_db", "fish_calls", "ACI", "Hf", "Ht", "ADI", "fish_minus_snap"]].values
-    sets = {"raw_spectrum+indices": np.hstack([B, idx]),
-            "gain_invariant_spectrum+indices": np.hstack([Bn, idx])}
-    res = {}
-    cv = GroupKFold(n_splits=min(8, df.file.nunique()))
-    for nm, X in sets.items():
-        for mn, m in {"MLP_neural_net": make_pipeline(StandardScaler(), MLPClassifier((64, 32), alpha=1e-2, max_iter=2000, random_state=0)),
-                      "RandomForest": RandomForestClassifier(400, min_samples_leaf=2, random_state=0, n_jobs=-1)}.items():
-            p = cross_val_predict(m, X, y, groups=groups, cv=cv)
-            # per-recording majority vote
-            rec = pd.DataFrame({"f": groups, "y": y, "p": p}).groupby("f").agg(y=("y", "first"), p=("p", "mean"))
-            res[f"{mn} | {nm}"] = dict(window_acc=round(accuracy_score(y, p), 3),
-                                      window_bal_acc=round(balanced_accuracy_score(y, p), 3),
-                                      recording_acc=round(((rec.p > 0.5).astype(int) == rec.y).mean(), 3))
-    rf = RandomForestClassifier(400, min_samples_leaf=2, random_state=0, n_jobs=-1).fit(sets["gain_invariant_spectrum+indices"], y)
-    names = [f"{LOG_BANDS[i]:.0f}-{LOG_BANDS[i+1]:.0f}Hz" for i in range(len(bcols))] + \
-            ["snap_rate", "snap_snr_db", "fish_calls", "ACI", "Hf", "Ht", "ADI", "fish_minus_snap"]
-    imp = sorted(zip(names, rf.feature_importances_), key=lambda z: -z[1])[:10]
-    Z = PCA(2, random_state=0).fit_transform(StandardScaler().fit_transform(sets["gain_invariant_spectrum+indices"]))
-    pd.DataFrame({"file": df.file, "site": df.site, "pc1": Z[:, 0], "pc2": Z[:, 1]}).to_csv(out_path(out_dir, "pca.csv"), index=False)
-    out = dict(cv="GroupKFold by recording", results=res, top_features=[(a, round(float(b), 4)) for a, b in imp])
+    F = type_features(df)
+    sc = StandardScaler().fit(F.values)
+    X = sc.transform(F.values)
+    km = KMeans(k, n_init=20, random_state=0).fit(X)
+    C = pd.DataFrame(sc.inverse_transform(km.cluster_centers_), columns=TYPE_FEATURES)
+    left, names = set(range(k)), {}
+    for name, col, pick in [("Rumble-masked", "flow_minus_fish", max), ("Fish-active", "log_fish_calls", max),
+                            ("Sparse snapping", "log_snap_rate", min)]:
+        c = pick(left, key=lambda i: C.loc[i, col]); names[c] = name; left.discard(c)
+    for c in left:
+        names[c] = "Snapping chorus"
+    df["type"] = [names[c] for c in km.labels_]
+    df.to_csv(out_path(out_dir, "windows.csv"), index=False)
+
+    profiles = []
+    for c in range(k):
+        g = df[km.labels_ == c]
+        profiles.append(dict(type=names[c], description=TYPE_INFO[names[c]], clips=int(len(g)),
+                             share_pct=round(100 * len(g) / len(df), 1), snap_rate=round(float(g.snap_rate.median()), 1),
+                             fish_calls_per_min=round(float(g.fish_calls.mean() * 6), 1), ACI=round(float(g.ACI.median()), 1),
+                             rumble_flagged_pct=round(100 * float(g.flag_flow.mean()), 1), health=round(float(g.RAHI.median()), 2)))
+    order = ["Snapping chorus", "Fish-active", "Sparse snapping", "Rumble-masked"]
+    profiles.sort(key=lambda p: order.index(p["type"]))
+    sil = float(silhouette_score(X, km.labels_))
+    Z = PCA(2, random_state=0).fit_transform(X)
+    pd.DataFrame({"file": df.file, "win": df.win, "type": df.type, "pc1": Z[:, 0], "pc2": Z[:, 1]}).round(4).to_csv(out_path(out_dir, "pca.csv"), index=False)
+    out = dict(method="k-means on standardised gain-robust features", k=k, features=TYPE_FEATURES,
+               silhouette=round(sil, 3), types=profiles)
     with open(out_path(out_dir, "model_results.json"), "w") as fh:
         json.dump(out, fh, indent=1)
+    # parameters the web app needs to assign new clips to a type (nearest centre)
+    with open(out_path(out_dir, "soundscape_model.json"), "w") as fh:
+        json.dump(dict(features=TYPE_FEATURES, mean=sc.mean_.round(6).tolist(), scale=sc.scale_.round(6).tolist(),
+                       centers=km.cluster_centers_.round(6).tolist(), names=[names[c] for c in range(k)],
+                       descriptions={n: TYPE_INFO[n] for n in TYPE_INFO}), fh, separators=(",", ":"))
     return out
+
+
+def recording_summary(df, files):
+    s = df.groupby("file").agg(clips=("win", "size"), health=("RAHI", "median"), snap_rate=("snap_rate", "median"),
+                               fish_calls_per_min=("fish_calls", lambda v: v.mean() * 6), ACI=("ACI", "median"),
+                               snap_band_dB=("L_snap", "median"), noise_flagged_pct=("clean", lambda v: 100 * (1 - v.mean())),
+                               main_type=("type", lambda v: v.value_counts().idxmax()))
+    return files[["file", "start", "duration_s"]].merge(s.reset_index(), on="file")
 
 
 if __name__ == "__main__":
@@ -272,13 +302,9 @@ if __name__ == "__main__":
     out_dir = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUT
     print("Stage 1-2: analysing recordings ...")
     df, ev, files = analyze(data_dir, out_dir)
-    print("Stage 2b: training site classifiers ...")
+    print("Stage 3: sorting clips into soundscape types ...")
     m = model(df, out_dir)
     print(json.dumps(m, indent=1))
-    s = df.groupby("site").agg(windows=("win", "size"), snap_rate=("snap_rate", "median"),
-                               fish_calls_per_min=("fish_calls", lambda v: v.mean() * 6),
-                               ACI=("ACI", "median"), ADI=("ADI", "median"),
-                               tonal_pct=("flag_tonal", "mean"), flow_pct=("flag_flow", "mean"),
-                               clean_pct=("clean", "mean"), RAHI=("RAHI", "median"))
-    s.to_csv(out_path(out_dir, "site_summary.csv"))
-    print(s.round(3).T)
+    rs = recording_summary(df, files)
+    rs.round(3).to_csv(out_path(out_dir, "recording_summary.csv"), index=False)
+    print(rs.round(2).to_string(index=False))

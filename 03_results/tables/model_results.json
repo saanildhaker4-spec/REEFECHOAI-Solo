@@ -1,67 +1,61 @@
 {
- "cv": "GroupKFold by recording",
- "results": {
-  "MLP_neural_net | raw_spectrum+indices": {
-   "window_acc": 0.882,
-   "window_bal_acc": 0.888,
-   "recording_acc": 0.947
+ "method": "k-means on standardised gain-robust features",
+ "k": 4,
+ "features": [
+  "log_snap_rate",
+  "snap_snr_db",
+  "log_fish_calls",
+  "ACI",
+  "Hf",
+  "Ht",
+  "fish_minus_snap",
+  "flow_minus_fish"
+ ],
+ "silhouette": 0.205,
+ "types": [
+  {
+   "type": "Snapping chorus",
+   "description": "dense, clean snapping-shrimp chorus with high acoustic complexity",
+   "clips": 152,
+   "share_pct": 35.3,
+   "snap_rate": 76.0,
+   "fish_calls_per_min": 5.4,
+   "ACI": 546.7,
+   "rumble_flagged_pct": 3.3,
+   "health": 0.23
   },
-  "RandomForest | raw_spectrum+indices": {
-   "window_acc": 0.851,
-   "window_bal_acc": 0.846,
-   "recording_acc": 0.947
+  {
+   "type": "Fish-active",
+   "description": "the most fish calls and more low-frequency sound relative to the snapping",
+   "clips": 83,
+   "share_pct": 19.3,
+   "snap_rate": 72.6,
+   "fish_calls_per_min": 10.3,
+   "ACI": 521.6,
+   "rumble_flagged_pct": 0.0,
+   "health": -0.36
   },
-  "MLP_neural_net | gain_invariant_spectrum+indices": {
-   "window_acc": 0.858,
-   "window_bal_acc": 0.862,
-   "recording_acc": 0.947
+  {
+   "type": "Sparse snapping",
+   "description": "noticeably fewer shrimp snaps than usual",
+   "clips": 80,
+   "share_pct": 18.6,
+   "snap_rate": 52.3,
+   "fish_calls_per_min": 6.2,
+   "ACI": 544.1,
+   "rumble_flagged_pct": 0.0,
+   "health": -0.97
   },
-  "RandomForest | gain_invariant_spectrum+indices": {
-   "window_acc": 0.821,
-   "window_bal_acc": 0.816,
-   "recording_acc": 0.895
+  {
+   "type": "Rumble-masked",
+   "description": "water-flow or handling rumble sits over the reef sound",
+   "clips": 115,
+   "share_pct": 26.7,
+   "snap_rate": 71.4,
+   "fish_calls_per_min": 2.6,
+   "ACI": 541.0,
+   "rumble_flagged_pct": 49.6,
+   "health": -0.43
   }
- },
- "top_features": [
-  [
-   "2241-2842Hz",
-   0.1415
-  ],
-  [
-   "1767-2241Hz",
-   0.1168
-  ],
-  [
-   "2842-3604Hz",
-   0.0736
-  ],
-  [
-   "ACI",
-   0.0596
-  ],
-  [
-   "snap_rate",
-   0.0527
-  ],
-  [
-   "1393-1767Hz",
-   0.0458
-  ],
-  [
-   "264-335Hz",
-   0.0404
-  ],
-  [
-   "fish_minus_snap",
-   0.04
-  ],
-  [
-   "7353-9325Hz",
-   0.0393
-  ],
-  [
-   "Ht",
-   0.0389
-  ]
  ]
 }

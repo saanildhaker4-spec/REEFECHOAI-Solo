@@ -57,6 +57,8 @@ p{margin:0}
 .read{background:var(--panel2);border-radius:10px;padding:8px 12px}
 .read b{display:block;font:500 12.5px Inter,sans-serif;color:var(--mute)}
 .read .num{font-size:30px;line-height:1.1;white-space:nowrap}
+.read .num.tx{font-size:22px;white-space:normal}
+.read.wide{grid-column:span 2}
 .read .num small{font:500 14px Inter,sans-serif;color:var(--mute);margin-left:6px}
 .fig{position:relative;height:clamp(240px,34vw,360px);background:#021821;border-radius:10px;overflow:hidden}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -94,7 +96,7 @@ details li{margin:4px 0;max-width:85ch}
   <div class="top">
     <div>
       <h1>Leviathan Console</h1>
-      <p class="lede">Drop hydrophone recordings of a reef. The engine finds snapping shrimp, fish calls and noise, scores reef health, says which site it sounds like, and builds a healthy-reef playback loop. Everything runs in this browser; your files are never uploaded.</p>
+      <p class="lede">Drop hydrophone recordings of a reef. The engine finds snapping shrimp, fish calls and noise, scores reef health, sorts every clip into a soundscape type, and builds a healthy-reef playback loop. Everything runs in this browser; your files are never uploaded.</p>
     </div>
     <div class="acts">
       <button class="btn pri" id="add">Add recordings</button>
@@ -122,7 +124,7 @@ details li{margin:4px 0;max-width:85ch}
       <div class="head"><h2 id="ph">—</h2><span class="note" id="pstamp"></span></div>
       <div class="reads">
         <div class="read"><b>Health index</b><span class="num" id="rH">—</span></div>
-        <div class="read"><b>Sounds like site</b><span class="num" id="rS">—</span></div>
+        <div class="read wide"><b>Main soundscape type</b><span class="num tx" id="rS">—</span></div>
         <div class="read"><b>Snaps per second</b><span class="num" id="rN">—</span></div>
         <div class="read"><b>Fish calls / min</b><span class="num" id="rF">—</span></div>
         <div class="read"><b>Noise-flagged</b><span class="num" id="rX">—</span></div>
@@ -137,6 +139,7 @@ details li{margin:4px 0;max-width:85ch}
       <div class="tl" id="tl" aria-label="Health of each 10-second clip"></div>
       <div class="legend"><span><i style="background:var(--coral)"></i>zombie-like</span><span><i style="background:var(--sand)"></i>typical</span><span><i style="background:var(--aqua)"></i>lively</span><span><i style="background:repeating-linear-gradient(135deg,#000 0 3px,#7d97a0 3px 7px)"></i>noise-flagged</span></div>
       <p class="winfo" id="winfo"></p>
+      <p class="note" id="tdesc"></p>
     </section>
   </div>
 
@@ -165,8 +168,8 @@ details li{margin:4px 0;max-width:85ch}
     <ul>
       <li>Each recording is cut into 10-second clips. Shrimp snaps are sharp clicks above 2 kHz counted against the clip's own background. Fish calls are 80–1,000 Hz pulses lasting 80 ms–2 s that don't spill into the snap band. Noise flags mark steady machine tones, water/handling rumble below 80 Hz, and distortion.</li>
       <li>Health index: the average of how far snap rate, fish calls and acoustic complexity sit above or below the training data's typical clip, minus penalties for noise. 0 is typical, positive is livelier.</li>
-      <li>Site guess: a neural network trained on the project's 18 genuine recordings from goat and myora (the duplicate myora_05 was left out). For any other reef it reports the closer of those two, not a new site.</li>
-      <li>Levels are uncalibrated, site is not the same as health, and fish calls are detector candidates, not confirmed by listening.</li>
+      <li>Soundscape types: unsupervised machine learning (k-means) grouped the project's 430 clips into four types by how they sound: snapping chorus, fish-active, sparse snapping and rumble-masked. New clips get the type whose centre they sit closest to. The types overlap, because reef sound varies continuously.</li>
+      <li>Levels are uncalibrated, the health index is a relative score rather than a measured reef condition, and fish calls are detector candidates, not confirmed by listening.</li>
     </ul>
   </details>
 </div>
@@ -257,7 +260,6 @@ async function run() {
 const bestWin = (rec) => rec.wins.reduce((b, w, i) => (w.RAHI > rec.wins[b].RAHI ? i : b), 0);
 
 /* ---------- rendering ---------- */
-function siteGuess(p) { return p >= 0.5 ? ["goat", p] : ["myora", 1 - p]; }
 function paintRow(rec) {
   const el = document.querySelector(`.row[data-id="${rec.id}"] .bar i`);
   if (el) el.style.width = Math.round((rec.prog || 0) * 100) + "%";
@@ -270,8 +272,8 @@ function rowHTML(rec) {
   const sub = document.createElement("span"); sub.className = "sub"; b.appendChild(sub);
   if (rec.status === "done") {
     hv.textContent = sgn(rec.sum.RAHI); hv.style.color = hcol(rec.sum.RAHI);
-    const [site, c] = siteGuess(rec.sum.p_goat);
-    sub.textContent = `${mmss(rec.dur)} · ${rec.wins.length} clip${rec.wins.length === 1 ? "" : "s"} · sounds like ${site} (${Math.round(c * 100)}%)`;
+    const top = rec.sum.types[0];
+    sub.textContent = `${mmss(rec.dur)} · ${rec.wins.length} clip${rec.wins.length === 1 ? "" : "s"} · mostly ${top.type.toLowerCase()} (${Math.round(top.share * 100)}%)`;
     const mini = document.createElement("span"); mini.className = "mini";
     for (const w of rec.wins) { const i = document.createElement("i"); i.style.background = w.clean ? hcol(w.RAHI) : "#2a4a5a"; mini.appendChild(i); }
     b.appendChild(mini);
@@ -298,11 +300,11 @@ function render() {
 function renderPicture() {
   const rec = S.recs.find((r) => r.id === S.sel && r.status === "done");
   $("play").disabled = !rec;
-  if (!rec) { $("ph").textContent = "No recording selected"; $("pstamp").textContent = ""; ["rH", "rS", "rN", "rF", "rX"].forEach((k) => ($(k).textContent = "—")); $("tl").replaceChildren(); $("winfo").textContent = ""; drawSpec($("spec"), null); return; }
+  if (!rec) { $("ph").textContent = "No recording selected"; $("pstamp").textContent = ""; ["rH", "rS", "rN", "rF", "rX"].forEach((k) => ($(k).textContent = "—")); $("tl").replaceChildren(); $("winfo").textContent = ""; $("tdesc").textContent = ""; drawSpec($("spec"), null); return; }
   $("ph").textContent = rec.name; $("pstamp").textContent = rec.stamp ? "Recorded " + rec.stamp : rec.srIn && rec.srIn !== SR ? `Converted from ${rec.srIn} Hz` : "";
-  const s = rec.sum, [site, c] = siteGuess(s.p_goat);
+  const s = rec.sum, top = s.types[0];
   $("rH").textContent = sgn(s.RAHI); $("rH").style.color = hcol(s.RAHI);
-  { const sm = document.createElement("small"); sm.textContent = Math.round(c * 100) + "%"; $("rS").replaceChildren(site, sm); } $("rN").textContent = fmt(s.snap_rate, 0);
+  { const sm = document.createElement("small"); sm.textContent = Math.round(top.share * 100) + "% of clips"; $("rS").replaceChildren(top.type, sm); } $("rN").textContent = fmt(s.snap_rate, 0);
   $("rF").textContent = fmt(s.fish_per_min); $("rX").textContent = fmt(s.noise_pct, 0) + "%";
   const tl = $("tl");
   tl.replaceChildren(...rec.wins.map((w, i) => {
@@ -311,7 +313,8 @@ function renderPicture() {
     b.onclick = () => { S.win = i; stop(); renderPicture(); }; return b;
   }));
   const w = rec.wins[S.win], why = [w.flag_tonal && "machine tone", w.flag_flow && "water/handling rumble", w.flag_clip && "distortion"].filter(Boolean);
-  $("winfo").textContent = `Clip ${S.win + 1} of ${rec.wins.length} · ${mmss(w.t0)}–${mmss(w.t0 + 10)} · health ${sgn(w.RAHI)} · ${w.snap_rate.toFixed(0)} snaps/s · ${w.fish_calls} fish call${w.fish_calls === 1 ? "" : "s"} · ${why.length ? "flagged: " + why.join(", ") : "clean"}`;
+  $("winfo").textContent = `Clip ${S.win + 1} of ${rec.wins.length} · ${mmss(w.t0)}–${mmss(w.t0 + 10)} · ${w.type} · health ${sgn(w.RAHI)} · ${w.snap_rate.toFixed(0)} snaps/s · ${w.fish_calls} fish call${w.fish_calls === 1 ? "" : "s"} · ${why.length ? "flagged: " + why.join(", ") : "clean"}`;
+  $("tdesc").textContent = `${w.type}: ${MODEL.types.descriptions[w.type] || ""}.`;
   showClip(rec, S.win);
 }
 let clipToken = 0;
@@ -439,10 +442,10 @@ $("dl").onclick = () => {
   save("leviathan_blueprint.zip", zip([{ name: "leviathan_blueprint.wav", data: b.wav }, { name: "blueprint_report.json", data: JSON.stringify(report, null, 1) }]), $("dlmsg"));
 };
 $("csv").onclick = () => {
-  const head = ["file", "clip", "start_s", "health_index", "snaps_per_s", "fish_calls", "ACI", "snap_band_dBFS", "machine_tone", "rumble", "clean", "p_goat"];
+  const head = ["file", "clip", "start_s", "health_index", "snaps_per_s", "fish_calls", "ACI", "snap_band_dBFS", "machine_tone", "rumble", "clean", "soundscape_type"];
   const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
   const lines = [head.join(",")];
-  for (const r of S.recs.filter((r) => r.status === "done")) for (const w of r.wins) lines.push([r.name, w.win + 1, w.t0, w.RAHI.toFixed(3), w.snap_rate, w.fish_calls, w.ACI.toFixed(1), w.L_snap.toFixed(2), w.flag_tonal, w.flag_flow, w.clean, w.p_goat.toFixed(3)].map(q).join(","));
+  for (const r of S.recs.filter((r) => r.status === "done")) for (const w of r.wins) lines.push([r.name, w.win + 1, w.t0, w.RAHI.toFixed(3), w.snap_rate, w.fish_calls, w.ACI.toFixed(1), w.L_snap.toFixed(2), w.flag_tonal, w.flag_flow, w.clean, w.type].map(q).join(","));
   save("leviathan_results.csv", lines.join("\n"), $("lnote"));
 };
 (async () => { try { dlApi = await window.claude?.use?.("downloads"); } catch (e) { dlApi = null; } if (!dlApi) $("csv").style.display = "none"; else $("csv").style.display = ""; if (S.bp) $("dl").hidden = false; })();
