@@ -158,6 +158,16 @@ def test_set_aside_file_is_never_analysed():                 # a person's _exclu
     assert dec == {"rec_01_20251201_0900.wav": "include", "rec_02_20251201_1000.wav": "exclude"}
 
 
+def test_health_index_stays_finite_when_most_clips_have_no_fish():   # found testing stream_summarize.py: a zero spread blew it up
+    import pandas as pd
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "..", "02_code"))
+    import leviathan_pipeline as lp
+    df = pd.DataFrame({"snap_rate": [60.0, 62, 65, 70, 58, 61], "fish_calls": [0, 0, 0, 0, 3, 0], "ACI": [480.0, 490, 500, 510, 495, 485],
+                       "n_tonal": 0, "flow_minus_fish": 10.0, "clipped": 0.0})
+    r = lp.score(df).RAHI
+    assert np.isfinite(r).all() and r.abs().max() < 10 and r.idxmax() == 4
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

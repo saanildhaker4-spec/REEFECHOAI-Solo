@@ -82,3 +82,9 @@ A chunk a copy has gained is reported and never removed. A missing or changed fi
 - *a re-run on the same data is not a new trial*;
 - *a set-aside file is never analysed*;
 - *recording IDs stay the same from run to run*.
+
+### L11 · Ecologist (health index) · found while testing stream_summarize.py, before any incident
+**What happened:** The health index spreads each part (snaps, fish calls, complexity) by its median absolute deviation. With few clips, or at a site where most clips have no fish calls, that spread is 0. The index then divided by almost nothing and reached values like 10^8. Your 430 clips never hit this case.
+**Rule now:** When the median absolute deviation is 0, the index uses the mean absolute deviation instead. A part with no spread at all counts as 0. Published values are unchanged.
+**Enforced by:** regression test *the health index stays finite when most clips have no fish calls*.
+

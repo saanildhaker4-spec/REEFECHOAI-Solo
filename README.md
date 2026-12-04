@@ -38,6 +38,8 @@ This repository is a working prototype of the software engine. It was run on 18 
   leviathan_pipeline.py   stages 1-3
   blueprint.py            stage 4
   demo.py                 runs everything end to end and makes the before/after demo
+  stream_summarize.py     measures a public online archive without downloading it
+  stream_summarize_colab.ipynb  the same, ready to run in Google Colab
   requirements.txt
 03_results/
   tables/            per-clip features and soundscape type, per-recording summary, fish events, noise log, type model
@@ -55,6 +57,7 @@ This repository is a working prototype of the software engine. It was run on 18 
   experiments.json        improvements waiting on data or people
   tests/                  regression tests, so a past mistake fails a test before it can reach a result
 07_runs/             one folder per run, each with its ledger.jsonl (every hand-off, decision and file checksum)
+08_external/         tables measured from public archives (from stream_summarize.py)
 rename_log.csv       original file names → neutral names (rec_01 … rec_18)
 ```
 
@@ -108,6 +111,35 @@ To run the regression tests:
 
 ```bash
 python 06_agents/tests/test_regressions.py
+```
+
+## Analyse a public archive without downloading it
+
+`02_code/stream_summarize.py` measures a large online archive and keeps only the tables. For each sampled file it:
+1. reads a short excerpt straight from the archive;
+2. measures every 10-s clip with the same detectors as above;
+3. drops the audio.
+
+It is set up for NOAA's SanctSound recordings from four Florida Keys reefs, which are public on Google Cloud.
+
+The easiest way to run it is the Colab notebook. It's free and runs on Google's servers, next to the data:
+[open 02_code/stream_summarize_colab.ipynb in Colab](https://colab.research.google.com/github/saanildhaker4-spec/REEFECHOAI-Solo/blob/main/02_code/stream_summarize_colab.ipynb).
+
+The results land in your Google Drive (a few MB of tables). Put them in `08_external/`.
+
+Two cautions:
+- Levels are digital (dBFS).
+- The health index ranks clips within one summary.
+
+So compare sites within one archive, not against recordings from a different kind of recorder.
+
+To run it on any computer with ffmpeg:
+
+```bash
+python 02_code/stream_summarize.py list    --prefix sanctsound/audio/
+python 02_code/stream_summarize.py run     --prefix sanctsound/audio/fk02/ --out results --every-hours 3 --minutes 2
+python 02_code/stream_summarize.py summary --out results
+python 02_code/stream_summarize.py clips   --out results --top 40
 ```
 
 ## Run the pipeline

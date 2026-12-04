@@ -159,6 +159,67 @@ def band_levels(f, P):
 
 
 # ---------------------------------------------------------------- main
+def recording_features(name, x, sr, t_offset=0.0):
+    """Per-10-s-clip features, fish-call events and tonal-noise log for one recording held in
+    memory (mono float). t_offset (s) is added to every time, for excerpts taken from longer files."""
+    rows, events, tonal_log = [], [], []
+    n = int(WIN_S * sr)
+    for w, i0 in enumerate(range(0, len(x) - n + 1, n)):
+        seg = x[i0:i0 + n]
+        t0 = t_offset + i0 / sr
+        f, t, P = stft_db(seg, sr)
+        pk, amps = detect_snaps(seg, sr)
+        fish = detect_fish(f, t, P)
+        tones = detect_tonal(seg, sr)
+        aci, Hf, Ht, adi = acoustic_indices(f, P)
+        bl = band_levels(f, P)
+        psd = P.mean(1)
+        def lvl(a, b): return 10 * np.log10(psd[(f >= a) & (f < b)].sum() + 1e-20)
+        L_flow, L_fish, L_snap = lvl(10, 80), lvl(80, 1000), lvl(2000, 8000)
+        r = dict(file=name, win=w, t0=t0,
+                 snap_rate=len(pk) / WIN_S,
+                 snap_snr_db=float(np.median(amps)) if len(amps) else 0.0,
+                 fish_calls=len(fish),
+                 L_flow=L_flow, L_fish=L_fish, L_snap=L_snap,
+                 fish_minus_snap=L_fish - L_snap,
+                 flow_minus_fish=L_flow - L_fish,
+                 ACI=aci, Hf=Hf, Ht=Ht, ADI=adi,
+                 n_tonal=len(tones), clipped=float((np.abs(seg) >= 0.999).mean()))
+        for k, v in enumerate(bl):
+            r[f"b{k:02d}"] = v
+        rows.append(r)
+        for (te, d, fp, z) in fish:
+            events.append(dict(file=name, t=t0 + te, dur=d, peak_hz=fp, snr_db=z))
+        if tones:
+            tonal_log.append(dict(file=name, t0=t0, freqs_hz=[round(v) for v in tones]))
+    return rows, events, tonal_log
+
+
+def score(df):
+    """Noise flags and the health index (RAHI), computed across all clips of one analysis."""
+    # ---- anthropogenic / quality flags
+    df["flag_tonal"] = df.n_tonal >= 1
+    df["flag_flow"] = df.flow_minus_fish > 25          # flow/handling swamps the fish band
+    df["flag_clip"] = df.clipped > 1e-4
+    df["clean"] = ~(df.flag_tonal | df.flag_flow | df.flag_clip)
+
+    # ---- Reef Acoustic Health Index (RAHI): mean of robust z-scores of
+    # biophony indicators, pooled across all windows; penalised by noise flags.
+    def rz(v):
+        d = v - v.median()
+        sc = 1.4826 * d.abs().median()
+        if not sc > 0:                     # over half the clips share one value (e.g. no fish calls): MAD is 0
+            sc = 1.2533 * d.abs().mean()   # mean absolute deviation, scaled to a normal SD
+        return d / sc if sc > 0 else d * 0.0
+    comp = pd.DataFrame({
+        "snap": rz(np.log1p(df.snap_rate)),
+        "fish": rz(np.log1p(df.fish_calls)),
+        "aci": rz(df.ACI),
+    })
+    df["RAHI"] = comp.mean(1) - 0.5 * df.flag_tonal - 0.5 * df.flag_flow
+    return df
+
+
 def analyze(data_dir, out_dir, recordings=None):
     """recordings: optional {id: path} to analyse instead of every WAV under data_dir
     (paths in files.csv are then relative to data_dir)."""
@@ -168,55 +229,14 @@ def analyze(data_dir, out_dir, recordings=None):
         x = np.asarray(x, dtype=np.float32)
         if x.ndim > 1:
             x = x.mean(1)
-        n = int(WIN_S * sr)
         stamp = read_bwf_time(path)
         files.append(dict(file=name, path=os.path.relpath(path, data_dir).replace(os.sep, "/"), start=stamp, duration_s=len(x) / sr,
                           peak=float(np.abs(x).max())))
-        for w, i0 in enumerate(range(0, len(x) - n + 1, n)):
-            seg = x[i0:i0 + n]
-            f, t, P = stft_db(seg, sr)
-            pk, amps = detect_snaps(seg, sr)
-            fish = detect_fish(f, t, P)
-            tones = detect_tonal(seg, sr)
-            aci, Hf, Ht, adi = acoustic_indices(f, P)
-            bl = band_levels(f, P)
-            psd = P.mean(1)
-            def lvl(a, b): return 10 * np.log10(psd[(f >= a) & (f < b)].sum() + 1e-20)
-            L_flow, L_fish, L_snap = lvl(10, 80), lvl(80, 1000), lvl(2000, 8000)
-            r = dict(file=name, win=w, t0=i0 / sr,
-                     snap_rate=len(pk) / WIN_S,
-                     snap_snr_db=float(np.median(amps)) if len(amps) else 0.0,
-                     fish_calls=len(fish),
-                     L_flow=L_flow, L_fish=L_fish, L_snap=L_snap,
-                     fish_minus_snap=L_fish - L_snap,
-                     flow_minus_fish=L_flow - L_fish,
-                     ACI=aci, Hf=Hf, Ht=Ht, ADI=adi,
-                     n_tonal=len(tones), clipped=float((np.abs(seg) >= 0.999).mean()))
-            for k, v in enumerate(bl):
-                r[f"b{k:02d}"] = v
-            rows.append(r)
-            for (te, d, fp, z) in fish:
-                events.append(dict(file=name, t=i0 / sr + te, dur=d, peak_hz=fp, snr_db=z))
-            if tones:
-                tonal_log.append(dict(file=name, t0=i0 / sr, freqs_hz=[round(v) for v in tones]))
+        r, e, t = recording_features(name, x, sr)
+        rows += r; events += e; tonal_log += t
         print(f"  {name}: {len(x)/sr:6.1f}s analyzed", flush=True)
 
-    df = pd.DataFrame(rows)
-    # ---- anthropogenic / quality flags
-    df["flag_tonal"] = df.n_tonal >= 1
-    df["flag_flow"] = df.flow_minus_fish > 25          # flow/handling swamps the fish band
-    df["flag_clip"] = df.clipped > 1e-4
-    df["clean"] = ~(df.flag_tonal | df.flag_flow | df.flag_clip)
-
-    # ---- Reef Acoustic Health Index (RAHI): mean of robust z-scores of
-    # biophony indicators, pooled across all windows; penalised by noise flags.
-    def rz(v): return (v - v.median()) / (1.4826 * (v - v.median()).abs().median() + 1e-9)
-    comp = pd.DataFrame({
-        "snap": rz(np.log1p(df.snap_rate)),
-        "fish": rz(np.log1p(df.fish_calls)),
-        "aci": rz(df.ACI),
-    })
-    df["RAHI"] = comp.mean(1) - 0.5 * df.flag_tonal - 0.5 * df.flag_flow
+    df = score(pd.DataFrame(rows))
     df.to_csv(out_path(out_dir, "windows.csv"), index=False)
     pd.DataFrame(events).to_csv(out_path(out_dir, "fish_events.csv"), index=False)
     with open(out_path(out_dir, "tonal_noise.json"), "w") as fh:
